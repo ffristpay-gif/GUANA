@@ -165,101 +165,108 @@ const AdminDashboard = ({ settings, setSettings, products, setProducts, sales, s
       </aside>
 
       <main className="flex-1 overflow-y-auto p-8 bg-black">
-        {activeTab === 'dashboard' && (
           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="flex justify-between items-end">
-              <div>
-                <h1 className="text-4xl font-black tracking-tight">Olá, Administrador</h1>
-                <p className="text-zinc-500 font-medium">Bem-vindo ao centro de comando do Guana 7.</p>
+              <div className="space-y-2">
+                <h1 className="text-5xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-white to-zinc-500">Olá, Administrador</h1>
+                <p className="text-zinc-500 font-medium text-lg">Seu centro de comando de alta performance.</p>
               </div>
               <div className="flex gap-4">
-                <div className="bg-zinc-900/50 p-5 rounded-2xl border border-zinc-800 backdrop-blur-sm min-w-[160px]">
-                  <p className="text-zinc-500 text-xs uppercase font-black mb-1">Receita Total</p>
-                  <p className="text-2xl font-black text-yellow-500">0.00 <span className="text-xs text-zinc-600">MZN</span></p>
+                <div className="bg-zinc-900/40 p-6 rounded-3xl border border-zinc-800 backdrop-blur-md min-w-[180px] shadow-2xl relative overflow-hidden group">
+                  <div className="absolute -right-4 -top-4 w-16 h-16 bg-yellow-500/10 rounded-full blur-xl group-hover:bg-yellow-500/20 transition-all"></div>
+                  <p className="text-zinc-500 text-xs uppercase font-black mb-2 tracking-widest">Receita Total</p>
+                  <p className="text-3xl font-black text-yellow-500 tracking-tight">0.00 <span className="text-sm text-zinc-600">MZN</span></p>
                 </div>
-                <div className="bg-zinc-900/50 p-5 rounded-2xl border border-zinc-800 backdrop-blur-sm min-w-[160px]">
-                  <p className="text-zinc-500 text-xs uppercase font-black mb-1">Vendas Sucedidas</p>
-                  <p className="text-2xl font-black text-green-500">{sales.length}</p>
+                <div className="bg-zinc-900/40 p-6 rounded-3xl border border-zinc-800 backdrop-blur-md min-w-[180px] shadow-2xl relative overflow-hidden group">
+                  <div className="absolute -right-4 -top-4 w-16 h-16 bg-green-500/10 rounded-full blur-xl group-hover:bg-green-500/20 transition-all"></div>
+                  <p className="text-zinc-500 text-xs uppercase font-black mb-2 tracking-widest">Vendas Sucedidas</p>
+                  <p className="text-3xl font-black text-green-500 tracking-tight">{sales.length}</p>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 bg-zinc-900/30 p-8 rounded-[2rem] border border-zinc-800 h-80 flex flex-col items-center justify-center text-center group hover:border-red-600/50 transition-all">
-                <div className="w-16 h-16 bg-zinc-800 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                  <LayoutDashboard className="text-zinc-600" />
-                </div>
-                <p className="font-black text-zinc-500 uppercase tracking-widest">Sem vendas neste período</p>
-                <p className="text-zinc-600 text-sm mt-1">O gráfico de desempenho aparecerá aqui.</p>
-              </div>
-              <div className="bg-zinc-900/50 p-6 rounded-[2rem] border border-zinc-800 backdrop-blur-sm">
-                <h3 className="font-black mb-6 text-zinc-400 uppercase text-sm tracking-wider">Carteiras Ativas</h3>
-                <div className="space-y-4">
-                  <div className="flex justify-between p-4 bg-black/40 rounded-2xl border border-zinc-800 hover:border-zinc-700 transition-all">
-                    <span className="font-medium text-zinc-400">M-Pesa</span> <span className="font-black text-white">0.00 MZN</span>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-2 bg-gradient-to-b from-zinc-900/50 to-black p-1 rounded-[3rem] border border-zinc-800 shadow-2xl">
+                <div className="bg-black/40 h-full rounded-[2.9rem] p-8 flex flex-col items-center justify-center text-center group transition-all">
+                  <div className="w-20 h-20 bg-zinc-800 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-500 shadow-inner">
+                    <LayoutDashboard className="text-zinc-600" size={32} />
                   </div>
-                  <div className="flex justify-between p-4 bg-black/40 rounded-2xl border border-zinc-800 hover:border-zinc-700 transition-all">
-                    <span className="font-medium text-zinc-400">e-Mola</span> <span className="font-black text-white">0.00 MZN</span>
+                  <p className="font-black text-zinc-500 uppercase tracking-[0.2em] text-sm">Análise de Performance</p>
+                  <p className="text-zinc-600 text-sm mt-2 max-w-xs">Os dados de conversão e tráfego em tempo real serão renderizados aqui.</p>
+                </div>
+              </div>
+              <div className="bg-zinc-900/40 p-8 rounded-[3rem] border border-zinc-800 backdrop-blur-xl shadow-2xl">
+                <h3 className="font-black mb-8 text-zinc-400 uppercase text-xs tracking-[0.2em] flex items-center gap-2">
+                  <div className="w-2 h-2 bg-red-600 rounded-full animate-pulse"></div>
+                  Carteiras Ativas
+                </h3>
+                <div className="space-y-4">
+                  <div className="flex justify-between p-5 bg-black/60 rounded-2xl border border-zinc-800 hover:border-red-600/50 transition-all cursor-pointer group">
+                    <span className="font-bold text-zinc-400 group-hover:text-white transition-colors">M-Pesa</span> <span className="font-black text-white">0.00 MZN</span>
+                  </div>
+                  <div className="flex justify-between p-5 bg-black/60 rounded-2xl border border-zinc-800 hover:border-red-600/50 transition-all cursor-pointer group">
+                    <span className="font-bold text-zinc-400 group-hover:text-white transition-colors">e-Mola</span> <span className="font-black text-white">0.00 MZN</span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-        )}
 
-        {activeTab === 'products' && (
           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="flex justify-between items-center">
-              <h1 className="text-3xl font-black tracking-tight">Produtos</h1>
+              <h1 className="text-4xl font-black tracking-tighter">Produtos <span className="text-red-600">.</span></h1>
               <button 
                 onClick={addProduct}
-                className="bg-red-600 text-white px-6 py-3 rounded-2xl font-bold flex items-center gap-2 hover:bg-red-700 transition-all shadow-lg shadow-red-600/20 active:scale-95"
+                className="bg-red-600 text-white px-8 py-4 rounded-2xl font-bold flex items-center gap-2 hover:bg-red-700 transition-all shadow-xl shadow-red-600/30 active:scale-95 group"
               >
-                <Plus size={20} /> Adicionar Produto
+                <Plus size={20} className="group-hover:rotate-90 transition-transform" /> Adicionar Produto
               </button>
             </div>
 
-            <div className="bg-zinc-900/50 p-8 rounded-[2rem] border border-zinc-800 backdrop-blur-sm">
-              <h3 className="text-zinc-400 font-bold mb-6 text-sm uppercase tracking-wider">Configuração de Novo Produto</h3>
+            <div className="bg-zinc-900/40 p-8 rounded-[2.5rem] border border-zinc-800 backdrop-blur-xl shadow-2xl">
+              <h3 className="text-zinc-400 font-black mb-6 text-xs uppercase tracking-[0.2em]">Configuração de Novo Produto</h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-zinc-500 uppercase ml-1">Nome</label>
-                  <input className="w-full bg-black border border-zinc-700 p-4 rounded-xl text-white outline-none focus:border-red-600 transition-all" placeholder="Ex: Premium Plan" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} />
+                  <label className="text-[10px] font-black text-zinc-500 uppercase ml-1 tracking-widest">Nome do Produto</label>
+                  <input className="w-full bg-black border border-zinc-800 p-4 rounded-2xl text-white outline-none focus:border-red-600 focus:ring-4 focus:ring-red-600/10 transition-all placeholder:text-zinc-700" placeholder="Ex: Plano Premium" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-zinc-500 uppercase ml-1">Valor (MZN)</label>
-                  <input className="w-full bg-black border border-zinc-700 p-4 rounded-xl text-white outline-none focus:border-red-600 transition-all" placeholder="247" value={newProduct.price} onChange={e => setNewProduct({...newProduct, price: e.target.value})} />
+                  <label className="text-[10px] font-black text-zinc-500 uppercase ml-1 tracking-widest">Valor (MZN)</label>
+                  <input className="w-full bg-black border border-zinc-800 p-4 rounded-2xl text-white outline-none focus:border-red-600 focus:ring-4 focus:ring-red-600/10 transition-all placeholder:text-zinc-700" placeholder="247" value={newProduct.price} onChange={e => setNewProduct({...newProduct, price: e.target.value})} />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-zinc-500 uppercase ml-1">Destinatário</label>
-                  <input className="w-full bg-black border border-zinc-700 p-4 rounded-xl text-white outline-none focus:border-red-600 transition-all" placeholder="84XXXXXXX" value={newProduct.destination} onChange={e => setNewProduct({...newProduct, destination: e.target.value})} />
+                  <label className="text-[10px] font-black text-zinc-500 uppercase ml-1 tracking-widest">Destinatário (Número)</label>
+                  <input className="w-full bg-black border border-zinc-800 p-4 rounded-2xl text-white outline-none focus:border-red-600 focus:ring-4 focus:ring-red-600/10 transition-all placeholder:text-zinc-700" placeholder="84XXXXXXX" value={newProduct.destination} onChange={e => setNewProduct({...newProduct, destination: e.target.value})} />
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {products.map(p => (
-                <div key={p.id} className="bg-zinc-900/40 p-6 rounded-[2.5rem] border border-zinc-800 hover:border-red-600/50 transition-all group relative overflow-hidden shadow-2xl">
-                  <div className="absolute top-0 right-0 p-4">
+                <div key={p.id} className="bg-zinc-900/30 p-8 rounded-[3rem] border border-zinc-800 hover:border-red-600/40 transition-all group relative overflow-hidden shadow-2xl">
+                  <div className="absolute top-0 right-0 p-6">
                     <span className="bg-green-500/10 text-green-500 text-[10px] px-3 py-1 rounded-full font-black uppercase border border-green-500/20">Ativo</span>
                   </div>
-                  <div className="bg-gradient-to-br from-red-600 to-red-800 aspect-square w-20 h-20 rounded-3xl mb-6 flex items-center justify-center text-white font-black text-4xl shadow-xl shadow-red-600/30 group-hover:rotate-6 transition-transform duration-300">
+                  <div className="bg-gradient-to-br from-red-600 to-red-900 aspect-square w-24 h-24 rounded-3xl mb-8 flex items-center justify-center text-white font-black text-5xl shadow-2xl shadow-red-600/40 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500">
                     {p.name.charAt(0)}
                   </div>
-                  <h4 className="font-black text-2xl mb-1">{p.name}</h4>
-                  <p className="text-zinc-400 font-bold text-lg mb-6">{p.price} <span className="text-sm font-medium">MZN</span></p>
-                  <div className="flex gap-3">
+                  <h4 className="font-black text-3xl mb-2 tracking-tight">{p.name}</h4>
+                  <p className="text-zinc-400 font-bold text-xl mb-8">{p.price} <span className="text-sm font-medium opacity-50">MZN</span></p>
+                  <div className="flex gap-4">
                     <button onClick={() => {
                       navigator.clipboard.writeText(`https://guana7.com/checkout/${p.id}`);
-                      alert('Link copiado!');
-                    }} className="flex-1 bg-white text-black p-3 rounded-xl text-sm font-black hover:bg-zinc-200 transition-all active:scale-95">Copiar Link</button>
-                    <button onClick={() => deleteProduct(p.id)} className="bg-zinc-800 p-3 rounded-xl text-red-500 hover:bg-red-600 hover:text-white transition-all active:scale-95"><Trash2 size={18}/></button>
+                      alert('Link de Checkout copiado!');
+                    }} className="flex-1 bg-white text-black p-4 rounded-2xl text-sm font-black hover:bg-zinc-200 transition-all active:scale-95 shadow-lg">
+                      Copiar Link
+                    </button>
+                    <button onClick={() => deleteProduct(p.id)} className="bg-zinc-800 p-4 rounded-2xl text-red-500 hover:bg-red-600 hover:text-white transition-all active:scale-95">
+                      <Trash2 size={20}/>
+                    </button>
                   </div>
                 </div>
               ))}
             </div>
           </div>
-        )}
 
         {activeTab === 'sales' && (
           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -370,7 +377,47 @@ const AdminDashboard = ({ settings, setSettings, products, setProducts, sales, s
           </div>
         )}
 
-        {activeTab === 'cloudphones' && <div className="text-zinc-500 animate-in fade-in duration-500">Gestão de CloudPhones ( Dark Mode )</div>}
+        {activeTab === 'cloudphones' && (
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="flex justify-between items-center">
+              <h1 className="text-4xl font-black tracking-tighter">CloudPhones <span className="text-red-600">.</span></h1>
+              <button className="bg-red-600 text-white px-6 py-3 rounded-2xl font-bold flex items-center gap-2 hover:bg-red-700 transition-all shadow-lg shadow-red-600/20">
+                <Plus size={20} /> Novo Dispositivo
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="bg-zinc-900/40 p-6 rounded-[2rem] border border-zinc-800 hover:border-zinc-700 transition-all group">
+                  <div className="flex items-center gap-4 mb-6">
+                    <div className="p-3 bg-zinc-800 rounded-2xl text-zinc-400 group-hover:text-red-500 transition-colors">
+                      <Smartphone size={24} />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-white">Device-VMOS-{i}02</h4>
+                      <span className="text-[10px] text-green-500 font-black uppercase">Online</span>
+                    </div>
+                  </div>
+                  <div className="space-y-3 mb-6">
+                    <div className="flex justify-between text-xs">
+                      <span className="text-zinc-500">OS</span>
+                      <span className="text-zinc-300 font-medium">Android 11</span>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-zinc-500">IP</span>
+                      <span className="text-zinc-300 font-medium">192.168.1.10{i}</span>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button className="flex-1 bg-zinc-800 p-3 rounded-xl text-xs font-bold hover:bg-zinc-700 transition-all">Acessar</button>
+                    <button className="bg-zinc-800 p-3 rounded-xl text-red-500 hover:bg-red-600 hover:text-white transition-all">
+                      <Trash2 size={16}/>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );
@@ -394,6 +441,22 @@ const App = () => {
     localStorage.setItem('guana_sales', JSON.stringify(sales));
   }, [sales]);
 
+  useEffect(() => {
+    // Implementação Real de Pixel e Utmify
+    if (settings.fbPixel) {
+      const script = document.createElement('script');
+      script.async = true;
+      script.innerHTML = `!function(f,b,e,v,n,d){if(f.fbq)return;n=f.fbq=function(){n.push(arguments)};n.push('init', '${settings.fbPixel}');n.push('track', 'PageView');(b=e.createElement(v)).className='fb-gfx-pixel';b.async=!0;b.src='https://connect.facebook.net/en_US/fbevents.js';e.insertBefore(b,e.getElementsByTagName('script')[0])}(window, document, 'script', 'facebook-jssdk');`;
+      document.head.appendChild(script);
+    }
+
+    if (settings.utmifyToken) {
+      const script = document.createElement('script');
+      script.src = `https://utmify.app/api/v1/track?token=${settings.utmifyToken}`;
+      script.async = true;
+      document.head.appendChild(script);
+    }
+  }, [settings.fbPixel, settings.utmifyToken]);
   return (
     <Router>
       <Routes>
@@ -421,7 +484,7 @@ const CheckoutPage = ({ products }) => {
           <AlertCircle size={48} className="mx-auto mb-4 text-red-600" />
           <h1 className="text-2xl font-black mb-2">Produto não encontrado</h1>
           <p className="text-zinc-500 mb-8">O link de pagamento pode ter expirado ou o produto foi removido.</p>
-          <a href="/login" className="inline-block bg-red-600 px-6 py-3 rounded-xl font-bold">Voltar ao Início</a>
+            <a href="/login" className="inline-block bg-red-600 px-6 py-3 rounded-xl font-bold">Voltar ao Início</a>
         </div>
       </div>
     );
