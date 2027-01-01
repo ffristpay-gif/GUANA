@@ -1,520 +1,223 @@
-import React, { useState, useEffect } from 'react';
-import { supabase } from './lib/supabase';
-import { 
-  HashRouter as Router,
-  Routes,
-  Route,
-  Navigate,
-  useNavigate,
-  useParams
-} from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  Package, 
-  Link as LinkIcon, 
-  Smartphone, 
-  ShoppingCart, 
-  Settings, 
-  CheckCircle2, 
-  Loader2, 
-  X, 
-  Plus, 
-  Trash2,
-  ExternalLink,
-  Lock,
-  Search,
-  Filter,
-  AlertCircle,
-  TrendingUp,
-  Clock,
-  DollarSign
+import React, { useEffect, useMemo, useState } from 'react';
+import { HashRouter, Routes, Route, Navigate, NavLink, Outlet, useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import {
+  Activity, AlertCircle, ArrowDownRight, ArrowUpRight, BarChart3, Bell, CalendarDays,
+  CheckCircle2, ChevronDown, CircleDollarSign, Clock3, CreditCard, ExternalLink,
+  Filter, Gauge, LayoutDashboard, Link2, LockKeyhole, LogOut, Menu, Package,
+  Plus, Search, Settings, ShieldCheck, Smartphone, Trash2, TrendingUp, Wallet, X
 } from 'lucide-react';
+import { supabase } from './lib/supabase';
 
-/**
- * GUANA 7 - SYSTEM UPDATED
- * Lógica de Checkout: Fluxo Sincronizado VMOS (Login -> OTP1 -> Saldo -> Transfer -> OTP2)
- */
+const NAV = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/produtos', label: 'Produtos', icon: Package },
+  { to: '/funil', label: 'Funil', icon: Activity },
+  { to: '/vendas', label: 'Vendas', icon: CreditCard },
+  { to: '/financeiro', label: 'Financeiro', icon: Wallet },
+  { to: '/gateways', label: 'Meus Gateways', icon: CircleDollarSign },
+  { to: '/integracoes', label: 'Integrações', icon: Link2 },
+  { to: '/remarketing', label: 'Remarketing', icon: Bell },
+  { to: '/cloudphones', label: 'CloudPhones', icon: Smartphone },
+  { to: '/definicoes', label: 'Definições', icon: Settings },
+];
 
-// --- UTILS & CONSTANTS ---
-const VMOS_BASE_URL = 'https://api.vmoscloud.com';
+const money = value => new Intl.NumberFormat('pt-MZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0);
+const readLocal = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 
-// VMOS requests that require a secret key must be handled server-side.
+function Brand({ compact = false }) {
+  return <div className="brand"><span className="brand-mark">G</span>{!compact && <span>GUANA<span className="brand-red">BLACK</span></span>}</div>;
+}
 
-// --- COMPONENTS ---
-
-const LoginScreen = ({ onAuth }) => {
+function LoginScreen({ onAuth }) {
   const [email, setEmail] = useState('');
-  const [pass, setPass] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-
-  const handleLogin = async () => {
-    setLoading(true);
-    setError('');
-    const { data, error: loginError } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password: pass
-    });
+  const submit = async e => {
+    e.preventDefault(); setLoading(true); setError('');
+    const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setLoading(false);
-    if (loginError) {
-      setError('Não foi possível entrar. Verifique o e-mail e a palavra-passe.');
-      return;
-    }
-    onAuth(data.user);
-    navigate('/dashboard');
+    if (authError) { setError('Não foi possível iniciar sessão. Confirma os teus dados e tenta novamente.'); return; }
+    onAuth(data.session); navigate('/dashboard');
   };
-
-  return (
-    <div className="min-h-screen bg-black flex items-center justify-center p-4 font-sans relative overflow-hidden">
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-red-600/20 rounded-full blur-[120px] pointer-events-none"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-red-600/10 rounded-full blur-[120px] pointer-events-none"></div>
-      <div className="bg-zinc-900/50 backdrop-blur-xl p-10 rounded-[32px] border border-zinc-800 w-full max-w-md shadow-[0_20px_50px_rgba(0,0,0,0.5)] text-center z-10">
-        <div className="w-24 h-24 bg-gradient-to-br from-red-500 to-red-700 rounded-3xl flex items-center justify-center mx-auto mb-8 rotate-3 shadow-lg shadow-red-600/30">
-          <Lock className="text-white" size={48} />
-        </div>
-        <h2 className="text-4xl font-black text-white mb-3 tracking-tight">GUANA <span className="text-red-600">7</span></h2>
-        <p className="text-zinc-500 mb-10 font-medium">Acesso Restrito ao Administrador</p>
-        <div className="space-y-5">
-          <input type="email" autoComplete="username" className="w-full bg-black/50 border border-zinc-700 p-4 rounded-2xl text-white outline-none focus:border-red-600 placeholder:text-zinc-600" placeholder="E-mail do administrador" value={email} onChange={e => setEmail(e.target.value)} />
-          <input type="password" autoComplete="current-password" className="w-full bg-black/50 border border-zinc-700 p-4 rounded-2xl text-white outline-none focus:border-red-600 placeholder:text-zinc-600" placeholder="Palavra-passe" value={pass} onChange={e => setPass(e.target.value)} />
-          {error && <p className="text-red-500 text-sm font-medium">{error}</p>}
-          <button disabled={loading || !email || !pass} onClick={handleLogin} className="w-full bg-red-600 text-white py-4 rounded-2xl font-bold hover:bg-red-700 disabled:opacity-50">
-            {loading ? 'A entrar...' : 'Entrar no Painel'}
-          </button>
-        </div>
+  return <main className="login-shell">
+    <div className="login-glow login-glow-one"/><div className="login-glow login-glow-two"/>
+    <div className="login-top"><Brand/><span className="secure-label"><ShieldCheck size={14}/> AMBIENTE SEGURO</span></div>
+    <section className="login-layout">
+      <div className="login-story">
+        <div className="eyebrow"><span className="live-dot"/> PLATAFORMA DE GESTÃO</div>
+        <h1>O controlo do teu negócio.<br/><em>Num só lugar.</em></h1>
+        <p>Analisa resultados, acompanha pagamentos e gere toda a tua operação com clareza.</p>
+        <div className="login-proof"><div className="proof-icon"><Activity size={18}/></div><div><strong>Visão centralizada</strong><small>Os indicadores importantes, sempre à mão.</small></div></div>
       </div>
-    </div>
-  );
-};
+      <form className="login-card" onSubmit={submit}>
+        <div className="login-card-icon"><LockKeyhole size={22}/></div>
+        <div className="eyebrow">BEM-VINDO DE VOLTA</div>
+        <h2>Entrar na conta</h2><p className="muted">Introduz as tuas credenciais para continuar.</p>
+        <label className="field-label">E-mail</label>
+        <div className="field-wrap"><span className="field-symbol">@</span><input type="email" autoComplete="username" placeholder="teuemail@exemplo.com" value={email} onChange={e=>setEmail(e.target.value)} required/></div>
+        <label className="field-label">Palavra-passe</label>
+        <div className="field-wrap"><LockKeyhole size={16}/><input type="password" autoComplete="current-password" placeholder="A tua palavra-passe" value={password} onChange={e=>setPassword(e.target.value)} required/></div>
+        {error && <div className="form-error"><AlertCircle size={15}/>{error}</div>}
+        <button className="primary-btn login-submit" disabled={loading}>{loading ? 'A autenticar…' : 'Aceder ao painel'} <ArrowUpRight size={17}/></button>
+        <div className="login-foot"><ShieldCheck size={14}/> A tua sessão é protegida por autenticação segura.</div>
+      </form>
+    </section>
+    <div className="login-bottom">© {new Date().getFullYear()} GUANABLACK <span>•</span> PERFORMANCE & CONTROL</div>
+  </main>;
+}
 
-const AdminDashboard = ({ settings, setSettings, products, setProducts, sales, setSales }) => {
-  const [activeTab, setActiveTab] = useState('dashboard');
-  const [newProduct, setNewProduct] = useState({ name: '', price: '247', destination: '' });
+function AdminLayout({ session, onLogout, data }) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const navigate = useNavigate();
+  const logout = async () => { await supabase.auth.signOut(); onLogout(); navigate('/login'); };
+  return <div className="app-shell">
+    <aside className={'sidebar '+(mobileOpen ? 'sidebar-open' : '')}>
+      <div className="sidebar-brand"><Brand/></div>
+      <div className="nav-caption">GERAL</div>
+      <nav className="main-nav">{NAV.map(item => <NavLink key={item.to} to={item.to} onClick={()=>setMobileOpen(false)} className={({isActive})=>'nav-link '+(isActive?'active':'')}><item.icon size={17}/><span>{item.label}</span></NavLink>)}</nav>
+      <div className="sidebar-bottom"><div className="admin-mini"><div className="admin-avatar">{(session?.user?.email || 'A').slice(0,1).toUpperCase()}</div><div className="admin-meta"><b>Administrador</b><small>{session?.user?.email || 'Conta activa'}</small></div><button title="Terminar sessão" onClick={logout} className="icon-button"><LogOut size={16}/></button></div><div className="version-label">GUANABLACK <span>•</span> CONTROL CENTER</div></div>
+    </aside>
+    {mobileOpen && <button className="mobile-scrim" onClick={()=>setMobileOpen(false)} aria-label="Fechar menu"/>}
+    <main className="main-area">
+      <header className="mobile-header"><button className="icon-button" onClick={()=>setMobileOpen(true)}><Menu/></button><Brand/></header>
+      <Outlet context={data}/>
+    </main>
+  </div>;
+}
 
-  const addProduct = async () => {
-    if (!newProduct.name || !newProduct.destination) return;
-    const product = { ...newProduct, id: Date.now().toString(), status: 'active' };
-    const { data, error } = await supabase.from('products').insert([product]).select('id,name,price,destination,status').single();
-    if (error) {
-      alert('Não foi possível guardar o produto: ' + error.message);
-      return;
-    }
-    setProducts(current => [data, ...current]);
-    setNewProduct({ name: '', price: '247', destination: '' });
+function PageHeading({ eyebrow, title, description, action }) {
+  return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1>{description && <p className="muted">{description}</p>}</div>{action}</div>;
+}
+
+function Dashboard() {
+  const { sales, products } = useOutletContext();
+  const [period, setPeriod] = useState('TUDO');
+  const succeeded = sales.filter(s => String(s.status).toLowerCase() === 'pago' || String(s.status).toLowerCase() === 'success' || String(s.status).toLowerCase() === 'succeeded');
+  const pending = sales.filter(s => String(s.status).toLowerCase() === 'pendente');
+  const failed = sales.filter(s => !succeeded.includes(s) && !pending.includes(s));
+  const revenue = succeeded.reduce((sum,s)=>sum+Number(s.amount || s.price || 0),0);
+  const periods = ['HOJE','ONTEM','7 DIAS','30 DIAS','TUDO'];
+  return <div className="page-content dashboard-page">
+    <section className="welcome-strip"><div className="welcome-avatar"><span>♙</span></div><div className="welcome-copy"><small>PAINEL DO VENDEDOR</small><h2>Olá, {((JSON.parse(localStorage.getItem('guana_profile')||'{}').name)||'Administrador').split(' ')[0]}...</h2></div><div className="goal-block"><div><b>{money(revenue)} MZN</b><span>META: 100K MT</span></div><div className="goal-track"><i style={{width:Math.min(100,revenue/1000)+'%'}}/></div></div></section>
+    <section className="period-bar"><div className="period-label"><CalendarDays size={13}/> PERÍODO <span>·</span> {period}</div><div className="period-options">{periods.map(p=><button key={p} onClick={()=>setPeriod(p)} className={period===p?'selected':''}>{p}</button>)}<button className="period-calendar"><CalendarDays size={13}/> SELECIONAR PERÍODO</button></div></section>
+    <section className="stats-grid">
+      <StatCard title="RECEITA TOTAL" value={money(revenue)+' MZN'} foot={period} color="red" icon={<CircleDollarSign size={16}/>}/>
+      <StatCard title="VENDAS SUCEDIDAS" value={succeeded.length} foot="0% DE CONVERSÃO" color="green" icon={<CreditCard size={16}/>}/>
+      <StatCard title="PENDENTES" value={money(pending.reduce((a,s)=>a+Number(s.amount||0),0))+' MZN'} foot={pending.length+' ABERTA(S)'} color="orange" icon={<Clock3 size={16}/>}/>
+      <StatCard title="FALHADAS / CANCELADAS" value={failed.length} foot="NO PERÍODO" color="red" icon={<X size={16}/>}/>
+    </section>
+    <section className="dashboard-columns">
+      <div className="panel performance-panel"><div className="panel-head"><div className="panel-title"><span className="round-red"><TrendingUp size={18}/></span><div><h3>Desempenho de Vendas</h3><small>MZN {money(revenue)}</small></div></div><div className="panel-tools"><span>{period}</span><button className="icon-button" title="Actualizar"><Activity size={15}/></button></div></div><div className="chart-empty">{sales.length ? <div className="chart-placeholder"><BarChart3 size={25}/><b>Dados de vendas disponíveis</b><small>O gráfico detalhado será apresentado quando existir histórico de vendas com datas.</small></div> : 'SEM VENDAS NESTE PERÍODO.'}</div></div>
+      <div className="right-stack"><div className="panel product-summary"><div className="panel-head"><div><h3>Vendas por produto</h3><small>{products.length} PRODUTOS · {period}</small></div><button className="filter-chip"><Package size={12}/> TODOS <ChevronDown size={12}/></button></div><div className="mini-empty">SEM VENDAS DE PRODUTOS NESTE PERÍODO.</div></div>
+      <div className="panel wallets-panel"><div className="panel-head"><div><h3>Carteiras</h3><small>APENAS VENDAS PAGAS · {period}</small></div><span className="paid-pill">APENAS PAGAS</span></div>{['M-Pesa','e-Mola'].map(name=><div className="wallet-row" key={name}><div className="wallet-logo"><Wallet size={17}/></div><div className="wallet-name"><b>{name}</b><small>0 VENDAS PAGAS</small></div><strong>0.00 MZN</strong></div>)}<div className="wallet-total"><span>TOTAL RECEBIDO · {succeeded.length} VENDAS</span><b>{money(revenue)} MZN</b></div></div></div>
+    </section>
+    <section className="panel transactions-panel"><div className="panel-head"><div><h3>Últimas transações</h3><small>{sales.length} TRANSAÇÕES NO PERÍODO</small></div><a href="#/vendas" className="red-link">Ver tudo ↗</a></div><div className="transactions-empty">{sales.length ? 'CONSULTA A ABA VENDAS PARA VER AS TRANSAÇÕES.' : 'SEM TRANSAÇÕES NESTE PERÍODO.'}</div></section>
+  </div>;
+}
+
+function StatCard({title,value,foot,color,icon}) {
+  return <div className={'stat-card '+color}><div className="stat-top"><span>{title}</span><i>{icon}</i></div><strong>{value}</strong><small>{foot}</small></div>;
+}
+
+function ProductsPage() {
+  const { products, setProducts } = useOutletContext();
+  const [form,setForm] = useState({name:'',price:'',destination:''});
+  const [busy,setBusy] = useState(false);
+  const add = async e => { e.preventDefault(); setBusy(true); const item={...form,id:Date.now().toString(),status:'active'}; const {data,error}=await supabase.from('products').insert([item]).select('id,name,price,destination,status').single(); setBusy(false); if(error){alert('Erro ao guardar produto: '+error.message);return;} setProducts(old=>[data,...old]);setForm({name:'',price:'',destination:''}); };
+  const remove = async id => { if(!confirm('Queres mesmo eliminar este produto?'))return; const {error}=await supabase.from('products').delete().eq('id',id);if(error){alert(error.message);return;}setProducts(old=>old.filter(p=>p.id!==id)); };
+  return <div className="page-content"><PageHeading eyebrow="CATÁLOGO" title="Produtos" description="Cria e gere os produtos disponíveis no teu checkout." action={<span className="count-chip">{products.length} PRODUTOS</span>}/>
+    <form className="panel form-panel" onSubmit={add}><div className="section-title"><div className="section-icon"><Plus size={17}/></div><div><h3>Novo produto</h3><small>Preenche os dados para adicionar ao catálogo.</small></div></div><div className="form-grid"><label>Nome do produto<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Ex.: Plano Premium" required/></label><label>Preço (MZN)<input type="number" min="1" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} placeholder="199" required/></label><label>Número de destino<input value={form.destination} onChange={e=>setForm({...form,destination:e.target.value})} placeholder="84XXXXXXX" required/></label></div><div className="form-actions"><button className="primary-btn" disabled={busy}><Plus size={16}/>{busy?'A guardar…':'Adicionar produto'}</button></div></form>
+    <div className="section-title list-title"><div><h3>Os teus produtos</h3><small>Produtos guardados na base de dados.</small></div></div>
+    {products.length===0?<div className="panel empty-panel"><Package size={25}/><b>Ainda não existem produtos</b><span>Adiciona o primeiro produto usando o formulário acima.</span></div>:<div className="product-grid">{products.map(p=><article className="panel product-card" key={p.id}><div className="product-card-top"><div className="product-icon"><Package/></div><span className="status-pill">ACTIVO</span></div><h3>{p.name}</h3><strong>{money(p.price)} <small>MZN</small></strong><p>Destino: {p.destination}</p><div className="product-actions"><button className="secondary-btn" onClick={()=>{navigator.clipboard.writeText(location.origin+'/#/checkout/'+p.id);alert('Link copiado.')}}><ExternalLink size={14}/> Copiar checkout</button><button className="danger-icon" onClick={()=>remove(p.id)} title="Eliminar"><Trash2 size={16}/></button></div></article>)}</div>}
+  </div>;
+}
+
+function SalesPage() {
+  const { sales } = useOutletContext();
+  const [query,setQuery]=useState('');
+  const filtered=sales.filter(s=>[s.id,s.phone,s.product,s.status].join(' ').toLowerCase().includes(query.toLowerCase()));
+  return <div className="page-content"><PageHeading eyebrow="OPERAÇÃO" title="Vendas" description="Acompanha o estado das transações e os dados dos clientes."/><div className="panel table-panel"><div className="table-toolbar"><div className="search-box"><Search size={16}/><input placeholder="Pesquisar por cliente, produto ou ID…" value={query} onChange={e=>setQuery(e.target.value)}/></div><span className="count-chip">{filtered.length} REGISTOS</span></div><div className="table-scroll"><table><thead><tr><th>ID</th><th>DATA</th><th>CLIENTE</th><th>PRODUTO</th><th>VALOR</th><th>ESTADO</th></tr></thead><tbody>{filtered.length===0?<tr><td colSpan="6" className="table-empty">Não existem transações registadas.</td></tr>:filtered.map(s=><tr key={s.id}><td className="mono">{s.id}</td><td>{s.date||'—'}</td><td>{s.phone||'—'}</td><td>{s.product||'—'}</td><td>{money(s.amount)} MZN</td><td><span className="status-pill">{s.status||'Por verificar'}</span></td></tr>)}</tbody></table></div></div></div>;
+}
+
+function SimplePage({kind}) {
+  const pages = {
+    funil:['Funil','VISÃO DE CONVERSÃO','Acompanha o percurso dos visitantes até à compra.','Os dados do funil serão apresentados quando as etapas e eventos estiverem ligados ao teu tracking.'],
+    financeiro:['Financeiro','GESTÃO FINANCEIRA','Consulta receitas, movimentos e saldos da operação.','Ainda não existem movimentos financeiros sincronizados. Liga um gateway e configura os eventos de pagamento para começar.'],
+    gateways:['Meus Gateways','PAGAMENTOS','Gere os métodos de pagamento ligados à plataforma.','Nenhum gateway está ligado. Configura as credenciais do teu fornecedor na área de integrações.'],
+    remarketing:['Remarketing','RECUPERAÇÃO DE VENDAS','Organiza o acompanhamento de leads e clientes.','Liga uma fonte de leads e configura os teus fluxos de comunicação para activar o remarketing.'],
   };
+  const [title,eyebrow,desc,empty]=pages[kind];
+  return <div className="page-content"><PageHeading eyebrow={eyebrow} title={title} description={desc}/><div className="panel empty-panel large-empty"><div className="empty-icon"><Activity size={24}/></div><b>{empty}</b><span>Esta secção funciona de forma independente das restantes páginas.</span></div></div>;
+}
 
-  const deleteProduct = async (id) => {
-    const { error } = await supabase.from('products').delete().eq('id', id);
-    if (error) {
-      alert('Não foi possível remover o produto: ' + error.message);
-      return;
-    }
-    setProducts(current => current.filter(p => p.id !== id));
+function IntegrationsPage() {
+  const { settings,setSettings }=useOutletContext();
+  return <div className="page-content"><PageHeading eyebrow="LIGAÇÕES EXTERNAS" title="Integrações" description="Configura as ferramentas que enviam dados para a GuanaBlack."/><div className="integration-grid">
+    <div className="panel integration-card"><div className="integration-heading"><div className="integration-icon blue"><BarChart3/></div><div><h3>Meta Pixel</h3><small>TRACKING DE CONVERSÕES</small></div><span className="status-pill">CONFIGURÁVEL</span></div><label className="field-label">Pixel ID</label><input value={settings.fbPixel||''} onChange={e=>setSettings({...settings,fbPixel:e.target.value})} placeholder="Ex.: 123456789012345"/><p>O PageView é activado nas páginas da plataforma quando o Pixel ID está configurado.</p></div>
+    <div className="panel integration-card"><div className="integration-heading"><div className="integration-icon purple"><Link2/></div><div><h3>UTMify</h3><small>ATRIBUIÇÃO DE VENDAS</small></div><span className="status-pill">CONFIGURÁVEL</span></div><div className="provider-status"><span className="status-dot muted-dot"/> A ligação server-side ainda não está configurada</div><p>O token UTMify deverá ser guardado como segredo no backend. Não o introduzas nem o guardes no navegador.</p></div>
+  </div><p className="inline-note"><ShieldCheck size={15}/> As alterações aos campos são guardadas automaticamente neste navegador.</p></div>;
+}
+
+function CloudPhonesPage() {
+  const [devices,setDevices]=useState([]);
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState('');
+  const [configured,setConfigured]=useState(false);
+  const [loaded,setLoaded]=useState(false);
+  const loadDevices=async()=>{
+    setLoading(true);setError('');
+    const {data,error:invokeError}=await supabase.functions.invoke('vmos-cloud',{body:{action:'list',page:1}});
+    setLoading(false);setLoaded(true);
+    if(invokeError){setError(invokeError.message||'Não foi possível contactar a função VMOS.');return;}
+    if(data?.error){setConfigured(Boolean(data.configured));setError(data.error);return;}
+    setConfigured(true);setDevices(Array.isArray(data?.data)?data.data:[]);
   };
+  useEffect(()=>{loadDevices();},[]);
+  const statusLabel=status=>({100:'Online',101:'A capturar ecrã',102:'A reiniciar',103:'A repor',104:'Falha ao reiniciar'}[status]||'Estado '+status);
+  return <div className="page-content"><PageHeading eyebrow="DISPOSITIVOS NA NUVEM" title="CloudPhones" description="Inventário de dispositivos consultado directamente na API oficial da VMOS Cloud." action={<button className="primary-btn" onClick={loadDevices} disabled={loading}><Activity size={15}/>{loading?'A sincronizar…':'Sincronizar dispositivos'}</button>}/>
+    <div className="cloud-status-strip panel"><div className={'provider-indicator '+(configured?'connected':'')}/><div><b>{configured?'VMOS Cloud ligado':'VMOS Cloud por configurar'}</b><small>{configured?'Dados recebidos directamente da API VMOS.':'A consulta real depende dos Secrets e da Edge Function.'}</small></div><span className="cloud-refresh-time">{loaded?'ÚLTIMA CONSULTA ACTUALIZADA':'AGUARDANDO CONSULTA'}</span></div>
+    {error&&<div className="cloud-error"><AlertCircle size={16}/><span>{error}</span></div>}
+    {loading&&<div className="panel empty-panel large-empty"><Activity size={24}/><b>A consultar a VMOS Cloud…</b><span>A obter a lista de dispositivos da tua conta.</span></div>}
+    {!loading&&configured&&devices.length===0&&<div className="panel empty-panel large-empty"><Smartphone size={25}/><b>Nenhum dispositivo encontrado</b><span>A API respondeu correctamente, mas não devolveu dispositivos para esta conta VMOS.</span></div>}
+    {!loading&&!configured&&!error&&<div className="panel empty-panel large-empty"><Smartphone size={25}/><b>Configuração pendente</b><span>Adiciona as credenciais VMOS aos Secrets do Supabase e publica a Edge Function.</span></div>}
+    {!loading&&devices.length>0&&<><div className="cloud-count-row"><b>{devices.length} dispositivos encontrados</b><span>FONTE: VMOS CLOUD OPENAPI</span></div><div className="device-grid">{devices.map((device,index)=><article className="panel device-card" key={device.padCode||device.equipmentId||index}><div className="device-card-head"><div className="device-symbol"><Smartphone size={20}/></div><div className="device-title"><b>{device.padName||'Cloud Phone'}</b><small>{device.padCode||'—'}</small></div><span className={'device-state '+(device.cvmStatus===100?'online':'')}>{statusLabel(device.cvmStatus)}</span></div><div className="device-details"><div><small>ANDROID</small><b>{device.androidVersion||'—'}</b></div><div><small>IP DO DISPOSITIVO</small><b>{device.padIp||device.publicIp||'—'}</b></div><div><small>MODELO</small><b>{device.configName||device.goodName||'—'}</b></div><div><small>EXPIRAÇÃO</small><b>{device.signExpirationTime?new Date(Number(device.signExpirationTime)).toLocaleDateString('pt-MZ'):'—'}</b></div></div></article>)}</div></>}
+    <div className="inline-note"><ShieldCheck size={15}/> As chaves AK/SK são utilizadas exclusivamente no servidor. Esta página apresenta dados reais devolvidos pela API; a visualização interactiva e o controlo remoto exigem a integração adicional do SDK Web/H5 da VMOS.</div>
+  </div>;
+}
 
-  return (
-    <div className="flex h-screen bg-black text-white font-sans">
-      <aside className="w-64 bg-zinc-950 border-r border-zinc-800 flex flex-col">
-        <div className="p-6 text-2xl font-black tracking-tighter border-b border-zinc-800 flex items-center gap-2">
-          <div className="bg-red-600 w-8 h-8 rounded flex items-center justify-center text-sm">S</div>
-          Savage <span className="text-red-600">7</span>
-        </div>
-        <nav className="flex-1 p-4 space-y-1">
-          {[
-            { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-            { id: 'products', label: 'Produtos', icon: Package },
-            { id: 'integrations', label: 'Integrações', icon: LinkIcon },
-            { id: 'cloudphones', label: 'CloudPhones', icon: Smartphone },
-            { id: 'sales', label: 'Vendas', icon: ShoppingCart },
-            { id: 'vmos', label: 'VMOS', icon: Settings },
-            { id: 'settings', label: 'Definições', icon: Settings },
-          ].map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
-                activeTab === item.id ? 'bg-red-600/10 text-white border-l-4 border-red-600 shadow-sm' : 'text-zinc-500 hover:bg-zinc-900 hover:text-zinc-300'
-              }`}
-            >
-              <item.icon size={20} />
-              <span className="font-medium">{item.label}</span>
-            </button>
-          ))}
-        </nav>
-      </aside>
+function SettingsPage() {
+  const { settings,setSettings }=useOutletContext();
+  const [profile,setProfile]=useState(()=>readLocal('guana_profile',{name:'Administrador'}));
+  const [saved,setSaved]=useState(false);
+  const save=()=>{localStorage.setItem('guana_profile',JSON.stringify(profile));setSaved(true);setTimeout(()=>setSaved(false),2200);};
+  return <div className="page-content"><PageHeading eyebrow="CENTRO DE CONTROLO" title="Definições" description="Personaliza a tua conta e gere as preferências da plataforma." action={<span className="secure-label"><ShieldCheck size={14}/> CONTA PROTEGIDA</span>}/>
+    <div className="settings-layout"><div className="settings-nav panel"><div className="settings-nav-title">PREFERÊNCIAS</div><a href="#profile" className="settings-nav-item current"><Settings size={16}/> Perfil e conta</a><a href="#tracking" className="settings-nav-item"><Activity size={16}/> Tracking</a><a href="#security" className="settings-nav-item"><LockKeyhole size={16}/> Segurança</a></div>
+    <div className="settings-content"><section className="panel settings-card" id="profile"><div className="section-title"><div className="section-icon"><Settings size={17}/></div><div><h3>Perfil da plataforma</h3><small>Informações básicas da tua área de administração.</small></div></div><label className="field-label">Nome apresentado</label><input value={profile.name||''} onChange={e=>setProfile({...profile,name:e.target.value})} placeholder="Administrador"/><div className="settings-readonly"><span>Nome da plataforma</span><b>GuanaBlack</b></div><button className="primary-btn" onClick={save}>{saved?<CheckCircle2 size={16}/>:null}{saved?'Guardado':'Guardar alterações'}</button></section>
+    <section className="panel settings-card" id="tracking"><div className="section-title"><div className="section-icon"><Activity size={17}/></div><div><h3>Preferências de tracking</h3><small>Identificadores utilizados para medição de campanhas.</small></div></div><label className="field-label">Meta Pixel ID</label><input value={settings.fbPixel||''} onChange={e=>setSettings({...settings,fbPixel:e.target.value})} placeholder="Pixel ID"/><div className="settings-readonly"><span>UTMify</span><b>Configuração server-side necessária</b></div><p className="helper-text">O token deverá ser guardado como segredo no backend. Nunca o coloques no frontend ou em localStorage.</p></section>
+    <section className="panel settings-card" id="security"><div className="section-title"><div className="section-icon"><ShieldCheck size={17}/></div><div><h3>Segurança e sessão</h3><small>Protecção da conta administrativa.</small></div></div><div className="security-row"><div><b>Autenticação Supabase</b><small>O acesso ao painel é controlado pela sessão autenticada.</small></div><span className="status-pill">ACTIVA</span></div><div className="security-row"><div><b>Credenciais VMOS</b><small>Não armazenadas neste navegador. Configuração deve ser server-side.</small></div><span className="status-pill status-off">NÃO CONFIGURADO</span></div></section></div></div>
+  </div>;
+}
 
-      <main className="flex-1 overflow-y-auto p-8 bg-black">
-          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="flex justify-between items-end">
-              <div className="space-y-2">
-                <h1 className="text-5xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-white to-zinc-500">Olá, Administrador</h1>
-                <p className="text-zinc-500 font-medium text-lg">Seu centro de comando de alta performance.</p>
-              </div>
-              <div className="flex gap-4">
-                <div className="bg-zinc-900/40 p-6 rounded-3xl border border-zinc-800 backdrop-blur-md min-w-[180px] shadow-2xl relative overflow-hidden group">
-                  <div className="absolute -right-4 -top-4 w-16 h-16 bg-yellow-500/10 rounded-full blur-xl group-hover:bg-yellow-500/20 transition-all"></div>
-                  <p className="text-zinc-500 text-xs uppercase font-black mb-2 tracking-widest">Receita Total</p>
-                  <p className="text-3xl font-black text-yellow-500 tracking-tight">0.00 <span className="text-sm text-zinc-600">MZN</span></p>
-                </div>
-                <div className="bg-zinc-900/40 p-6 rounded-3xl border border-zinc-800 backdrop-blur-md min-w-[180px] shadow-2xl relative overflow-hidden group">
-                  <div className="absolute -right-4 -top-4 w-16 h-16 bg-green-500/10 rounded-full blur-xl group-hover:bg-green-500/20 transition-all"></div>
-                  <p className="text-zinc-500 text-xs uppercase font-black mb-2 tracking-widest">Vendas Sucedidas</p>
-                  <p className="text-3xl font-black text-green-500 tracking-tight">{sales.length}</p>
-                </div>
-              </div>
-            </div>
+function CheckoutPage({products}) {
+  const {id}=useParams(); const product=products.find(p=>p.id===id);
+  return <div className="checkout-shell"><Brand/><div className="panel checkout-card"><div className="checkout-icon"><CreditCard size={26}/></div><div className="eyebrow">CHECKOUT SEGURO</div><h1>{product?'Finalizar pagamento':'Produto não encontrado'}</h1>{product?<><p className="muted">Estás a adquirir <b>{product.name}</b>.</p><div className="checkout-total"><small>TOTAL A PAGAR</small><strong>{money(product.price)} MZN</strong></div><div className="inline-note"><AlertCircle size={15}/> O processamento de pagamentos ainda não está ligado a um gateway.</div></>:<p className="muted">Este link não corresponde a um produto activo.</p>}</div></div>;
+}
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              <div className="lg:col-span-2 bg-gradient-to-b from-zinc-900/50 to-black p-1 rounded-[3rem] border border-zinc-800 shadow-2xl">
-                <div className="bg-black/40 h-full rounded-[2.9rem] p-8 flex flex-col items-center justify-center text-center group transition-all">
-                  <div className="w-20 h-20 bg-zinc-800 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-500 shadow-inner">
-                    <LayoutDashboard className="text-zinc-600" size={32} />
-                  </div>
-                  <p className="font-black text-zinc-500 uppercase tracking-[0.2em] text-sm">Análise de Performance</p>
-                  <p className="text-zinc-600 text-sm mt-2 max-w-xs">Os dados de conversão e tráfego em tempo real serão renderizados aqui.</p>
-                </div>
-              </div>
-              <div className="bg-zinc-900/40 p-8 rounded-[3rem] border border-zinc-800 backdrop-blur-xl shadow-2xl">
-                <h3 className="font-black mb-8 text-zinc-400 uppercase text-xs tracking-[0.2em] flex items-center gap-2">
-                  <div className="w-2 h-2 bg-red-600 rounded-full animate-pulse"></div>
-                  Carteiras Ativas
-                </h3>
-                <div className="space-y-4">
-                  <div className="flex justify-between p-5 bg-black/60 rounded-2xl border border-zinc-800 hover:border-red-600/50 transition-all cursor-pointer group">
-                    <span className="font-bold text-zinc-400 group-hover:text-white transition-colors">M-Pesa</span> <span className="font-black text-white">0.00 MZN</span>
-                  </div>
-                  <div className="flex justify-between p-5 bg-black/60 rounded-2xl border border-zinc-800 hover:border-red-600/50 transition-all cursor-pointer group">
-                    <span className="font-bold text-zinc-400 group-hover:text-white transition-colors">e-Mola</span> <span className="font-black text-white">0.00 MZN</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="flex justify-between items-center">
-              <h1 className="text-4xl font-black tracking-tighter">Produtos <span className="text-red-600">.</span></h1>
-              <button 
-                onClick={addProduct}
-                className="bg-red-600 text-white px-8 py-4 rounded-2xl font-bold flex items-center gap-2 hover:bg-red-700 transition-all shadow-xl shadow-red-600/30 active:scale-95 group"
-              >
-                <Plus size={20} className="group-hover:rotate-90 transition-transform" /> Adicionar Produto
-              </button>
-            </div>
-
-            <div className="bg-zinc-900/40 p-8 rounded-[2.5rem] border border-zinc-800 backdrop-blur-xl shadow-2xl">
-              <h3 className="text-zinc-400 font-black mb-6 text-xs uppercase tracking-[0.2em]">Configuração de Novo Produto</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-zinc-500 uppercase ml-1 tracking-widest">Nome do Produto</label>
-                  <input className="w-full bg-black border border-zinc-800 p-4 rounded-2xl text-white outline-none focus:border-red-600 focus:ring-4 focus:ring-red-600/10 transition-all placeholder:text-zinc-700" placeholder="Ex: Plano Premium" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-zinc-500 uppercase ml-1 tracking-widest">Valor (MZN)</label>
-                  <input className="w-full bg-black border border-zinc-800 p-4 rounded-2xl text-white outline-none focus:border-red-600 focus:ring-4 focus:ring-red-600/10 transition-all placeholder:text-zinc-700" placeholder="247" value={newProduct.price} onChange={e => setNewProduct({...newProduct, price: e.target.value})} />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-zinc-500 uppercase ml-1 tracking-widest">Destinatário (Número)</label>
-                  <input className="w-full bg-black border border-zinc-800 p-4 rounded-2xl text-white outline-none focus:border-red-600 focus:ring-4 focus:ring-red-600/10 transition-all placeholder:text-zinc-700" placeholder="84XXXXXXX" value={newProduct.destination} onChange={e => setNewProduct({...newProduct, destination: e.target.value})} />
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {products.map(p => (
-                <div key={p.id} className="bg-zinc-900/30 p-8 rounded-[3rem] border border-zinc-800 hover:border-red-600/40 transition-all group relative overflow-hidden shadow-2xl">
-                  <div className="absolute top-0 right-0 p-6">
-                    <span className="bg-green-500/10 text-green-500 text-[10px] px-3 py-1 rounded-full font-black uppercase border border-green-500/20">Ativo</span>
-                  </div>
-                  <div className="bg-gradient-to-br from-red-600 to-red-900 aspect-square w-24 h-24 rounded-3xl mb-8 flex items-center justify-center text-white font-black text-5xl shadow-2xl shadow-red-600/40 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500">
-                    {p.name.charAt(0)}
-                  </div>
-                  <h4 className="font-black text-3xl mb-2 tracking-tight">{p.name}</h4>
-                  <p className="text-zinc-400 font-bold text-xl mb-8">{p.price} <span className="text-sm font-medium opacity-50">MZN</span></p>
-                  <div className="flex gap-4">
-                    <button onClick={() => {
-                      navigator.clipboard.writeText(`https://guanablack.online/#/checkout/${p.id}`);
-                      alert('Link de Checkout copiado!');
-                    }} className="flex-1 bg-white text-black p-4 rounded-2xl text-sm font-black hover:bg-zinc-200 transition-all active:scale-95 shadow-lg">
-                      Copiar Link
-                    </button>
-                    <button onClick={() => deleteProduct(p.id)} className="bg-zinc-800 p-4 rounded-2xl text-red-500 hover:bg-red-600 hover:text-white transition-all active:scale-95">
-                      <Trash2 size={20}/>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-        {activeTab === 'sales' && (
-          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="flex justify-between items-center">
-              <h1 className="text-3xl font-black tracking-tight">Vendas Detalhadas</h1>
-              <button className="bg-red-600 text-white px-6 py-3 rounded-2xl font-bold text-sm hover:bg-red-700 transition-all shadow-lg shadow-red-600/20">Relatório de Vendas</button>
-            </div>
-            
-            <div className="bg-zinc-900/50 p-4 rounded-2xl border border-zinc-800 flex flex-wrap gap-4 items-center backdrop-blur-sm">
-              <div className="relative flex-1 min-w-[200px]">
-                <Search className="absolute left-4 top-3 text-zinc-500" size={18} />
-                <input className="w-full bg-black border border-zinc-700 pl-11 p-3 rounded-xl text-sm outline-none focus:border-red-600 transition-all" placeholder="Pesquisar venda..." />
-              </div>
-              <div className="flex gap-2">
-                <button className="bg-black border border-zinc-700 p-3 rounded-xl flex items-center gap-2 text-sm text-zinc-400 hover:text-white transition-all"><Filter size={16}/> Produto</button>
-                <button className="bg-black border border-zinc-700 p-3 rounded-xl flex items-center gap-2 text-sm text-zinc-400 hover:text-white transition-all"><Filter size={16}/> Status</button>
-              </div>
-              <button className="bg-zinc-800 px-6 py-3 rounded-xl text-sm font-bold hover:bg-zinc-700 transition-all">Atualizar Dados</button>
-            </div>
-
-            <div className="bg-zinc-900/30 rounded-[2rem] border border-zinc-800 overflow-hidden backdrop-blur-sm">
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-zinc-800/50 text-zinc-500 text-xs uppercase font-black tracking-wider">
-                  <tr>
-                    <th className="p-5 font-semibold">ID Venda</th>
-                    <th className="p-5 font-semibold">Data</th>
-                    <th className="p-5 font-semibold">Status</th>
-                    <th className="p-5 font-semibold">Valor</th>
-                    <th className="p-5 font-semibold">Cliente</th>
-                    <th className="p-5 font-semibold">Produto</th>
-                  </tr>
-                </thead>
-                <tbody className="text-sm">
-                  {sales.length === 0 ? (
-                    <tr><td colSpan="6" className="p-12 text-center text-zinc-600 font-medium">SEM VENDAS NESTE PERÍODO</td></tr>
-                  ) : (
-                    sales.map(s => (
-                      <tr key={s.id} className="border-t border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
-                        <td className="p-5 font-mono text-xs text-zinc-400">{s.id}</td>
-                        <td className="p-5 text-zinc-300">{s.date}</td>
-                        <td className="p-5"><span className="bg-red-500/10 text-red-500 px-3 py-1 rounded-full font-bold uppercase text-[10px] border border-red-500/20">Falhou</span></td>
-                        <td className="p-5 font-bold text-white">{s.amount} MZN</td>
-                        <td className="p-5 text-zinc-400">{s.phone}</td>
-                        <td className="p-5 text-zinc-300">{s.product}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'integrations' && (
-          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <h1 className="text-3xl font-black tracking-tight">Integrações</h1>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-zinc-900/50 p-8 rounded-[2rem] border border-zinc-800 space-y-6">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="p-3 bg-blue-600 rounded-2xl"><LinkIcon size={24} className="text-white"/></div>
-                  <h2 className="text-xl font-bold">Facebook Pixel</h2>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-zinc-500 uppercase">Pixel ID</label>
-                  <input 
-                    className="w-full bg-black border border-zinc-700 p-4 rounded-xl text-white outline-none focus:border-red-600 transition-all"
-                    placeholder="Ex: 1234567890"
-                    value={settings.fbPixel || ''}
-                    onChange={e => setSettings({...settings, fbPixel: e.target.value})}
-                  />
-                </div>
-                <p className="text-zinc-500 text-xs">Rastreie conversões e otimize seus anúncios de Facebook/Instagram.</p>
-              </div>
-
-              <div className="bg-zinc-900/50 p-8 rounded-[2rem] border border-zinc-800 space-y-6">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="p-3 bg-purple-600 rounded-2xl"><ExternalLink size={24} className="text-white"/></div>
-                  <h2 className="text-xl font-bold">Utmify</h2>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-zinc-500 uppercase">API Token</label>
-                  <input 
-                    className="w-full bg-black border border-zinc-700 p-4 rounded-xl text-white outline-none focus:border-red-600 transition-all"
-                    placeholder="Ex: utm_token_abc123"
-                    value={settings.utmifyToken || ''}
-                    onChange={e => setSettings({...settings, utmifyToken: e.target.value})}
-                  />
-                </div>
-                <p className="text-zinc-500 text-xs">Sincronize seus parâmetros de UTM para análise de tráfego avançada.</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {(activeTab === 'settings' || activeTab === 'vmos') && (
-          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <h1 className="text-3xl font-black tracking-tight">Definições de API</h1>
-            <div className="bg-zinc-900 p-8 rounded-2xl border border-zinc-800 max-w-2xl space-y-6">
-              <div className="space-y-2">
-                <label className="block text-sm font-bold text-zinc-400">VMOS AccessKeyID (AK)</label>
-                <input className="w-full bg-black border border-zinc-700 p-3 rounded-xl text-white outline-none focus:border-red-600 transition-all" value={settings.vmosAk} onChange={e => setSettings({...settings, vmosAk: e.target.value})} />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-sm font-bold text-zinc-400">VMOS SecretAccessKey (SK)</label>
-                <input type="password" className="w-full bg-black border border-zinc-700 p-3 rounded-xl text-white outline-none focus:border-red-600 transition-all" value={settings.vmosSk} onChange={e => setSettings({...settings, vmosSk: e.target.value})} />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'cloudphones' && (
-          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="flex justify-between items-center">
-              <h1 className="text-4xl font-black tracking-tighter">CloudPhones <span className="text-red-600">.</span></h1>
-              <button className="bg-red-600 text-white px-6 py-3 rounded-2xl font-bold flex items-center gap-2 hover:bg-red-700 transition-all shadow-lg shadow-red-600/20">
-                <Plus size={20} /> Novo Dispositivo
-              </button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3].map(i => (
-                <div key={i} className="bg-zinc-900/40 p-6 rounded-[2rem] border border-zinc-800 hover:border-zinc-700 transition-all group">
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="p-3 bg-zinc-800 rounded-2xl text-zinc-400 group-hover:text-red-500 transition-colors">
-                      <Smartphone size={24} />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-white">Device-VMOS-{i}02</h4>
-                      <span className="text-[10px] text-green-500 font-black uppercase">Online</span>
-                    </div>
-                  </div>
-                  <div className="space-y-3 mb-6">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-zinc-500">OS</span>
-                      <span className="text-zinc-300 font-medium">Android 11</span>
-                    </div>
-                    <div className="flex justify-between text-xs">
-                      <span className="text-zinc-500">IP</span>
-                      <span className="text-zinc-300 font-medium">192.168.1.10{i}</span>
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <button className="flex-1 bg-zinc-800 p-3 rounded-xl text-xs font-bold hover:bg-zinc-700 transition-all">Acessar</button>
-                    <button className="bg-zinc-800 p-3 rounded-xl text-red-500 hover:bg-red-600 hover:text-white transition-all">
-                      <Trash2 size={16}/>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </main>
-    </div>
-  );
-};
-
-const App = () => {
-  const [session, setSession] = useState(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [settings, setSettings] = useState(() => JSON.parse(localStorage.getItem('guana_settings')) || { vmosAk: '', vmosSk: '', fbPixel: '', utmifyToken: '' });
-  const [products, setProducts] = useState([]);
-  const [sales, setSales] = useState(() => JSON.parse(localStorage.getItem('guana_sales')) || []);
-
-  useEffect(() => {
-    let active = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (active) {
-        setSession(data.session);
-        setAuthReady(true);
-      }
-    });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-    });
-    return () => {
-      active = false;
-      listener.subscription.unsubscribe();
-    };
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem('guana_settings', JSON.stringify(settings));
-  }, [settings]);
-
-  useEffect(() => {
-    localStorage.setItem('guana_sales', JSON.stringify(sales));
-  }, [sales]);
-
-  useEffect(() => {
-    let active = true;
-    const loadProducts = async () => {
-      const { data, error } = await supabase
-        .from('products')
-        .select('id,name,price,destination,status')
-        .eq('status', 'active')
-        .order('created_at', { ascending: false });
-      if (!active) return;
-      if (error) {
-        console.error('Erro ao carregar produtos:', error.message);
-        return;
-      }
-      setProducts(data || []);
-    };
-    loadProducts();
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    if (!settings.fbPixel) return;
-    const script = document.createElement('script');
-    script.async = true;
-    script.innerHTML = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${settings.fbPixel}');fbq('track','PageView');`;
-    document.head.appendChild(script);
-    return () => script.remove();
-  }, [settings.fbPixel]);
-
-  if (!authReady) return <div className="min-h-screen bg-black text-white flex items-center justify-center">A carregar...</div>;
-
-  return (
-    <Router>
-      <Routes>
-        <Route path="/login" element={session ? <Navigate to="/dashboard" /> : <LoginScreen onAuth={setSession} />} />
-        <Route path="/dashboard" element={session ? <AdminDashboard settings={settings} setSettings={setSettings} products={products} setProducts={setProducts} sales={sales} setSales={setSales} /> : <Navigate to="/login" />} />
-        <Route path="/checkout/:id" element={<CheckoutPage products={products} />} />
-        <Route path="/" element={<Navigate to="/login" />} />
-        <Route path="*" element={<Navigate to="/login" />} />
-      </Routes>
-    </Router>
-  );
-};
-
-const CheckoutPage = ({ products }) => {
-  const { id } = useParams();
-  const product = products.find(p => p.id === id);
-
-  if (!product) {
-    return (
-      <div className="min-h-screen bg-black text-white flex items-center justify-center p-6 font-sans">
-        <div className="max-w-md w-full bg-zinc-900 border border-zinc-800 rounded-[32px] p-10 text-center shadow-2xl">
-          <AlertCircle size={48} className="mx-auto mb-4 text-red-600" />
-          <h1 className="text-2xl font-black mb-2">Produto não encontrado</h1>
-          <p className="text-zinc-500 mb-8">O link de pagamento pode ter expirado ou o produto foi removido.</p>
-            <a href="#/login" className="inline-block bg-red-600 px-6 py-3 rounded-xl font-bold">Voltar ao Início</a>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-black text-white flex items-center justify-center p-6 font-sans">
-      <div className="max-w-md w-full bg-zinc-900 border border-zinc-800 rounded-[32px] p-10 text-center shadow-2xl">
-        <div className="w-20 h-20 bg-red-600 rounded-3xl mx-auto mb-6 flex items-center justify-center shadow-lg shadow-red-600/30">
-          <ShoppingCart size={40} />
-        </div>
-        <h1 className="text-3xl font-black mb-2">Finalizar Pagamento</h1>
-        <p className="text-zinc-500 mb-8">Você está adquirindo: <span className="text-white font-bold">{product.name}</span></p>
-        <div className="space-y-4">
-          <div className="bg-black p-6 rounded-2xl border border-zinc-800 text-left">
-            <p className="text-zinc-500 text-xs uppercase font-bold mb-1">Valor a pagar</p>
-            <p className="text-2xl font-black">{product.price} <span className="text-sm text-zinc-500">MZN</span></p>
-          </div>
-            <button onClick={() => alert('Processando pagamento...')} className="w-full bg-red-600 py-4 rounded-2xl font-bold text-lg hover:bg-red-700 transition-all shadow-xl shadow-red-600/20 active:scale-95">
-             Pagar Agora
-           </button>
-        </div>
-      </div>
-    </div>
-  );
-};
+function App() {
+  const [session,setSession]=useState(null);
+  const [authReady,setAuthReady]=useState(false);
+  const [products,setProducts]=useState([]);
+  const [sales]=useState(()=>readLocal('guana_sales',[]));
+  const [settings,setSettings]=useState(()=>({fbPixel:readLocal('guana_settings',{}).fbPixel||''}));
+  useEffect(()=>{let alive=true;supabase.auth.getSession().then(({data})=>{if(alive){setSession(data.session);setAuthReady(true);}});const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>setSession(next));return()=>{alive=false;subscription.unsubscribe();};},[]);
+  useEffect(()=>{localStorage.setItem('guana_settings',JSON.stringify({fbPixel:settings.fbPixel||''}));},[settings.fbPixel]);
+  useEffect(()=>{let alive=true;supabase.from('products').select('id,name,price,destination,status').eq('status','active').order('created_at',{ascending:false}).then(({data,error})=>{if(alive&&!error)setProducts(data||[]);});return()=>{alive=false;};},[]);
+  useEffect(()=>{if(!settings.fbPixel)return;const script=document.createElement('script');script.id='guana-meta-pixel';script.async=true;script.innerHTML=`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${settings.fbPixel}');fbq('track','PageView');`;document.head.appendChild(script);return()=>script.remove();},[settings.fbPixel]);
+  if(!authReady)return <div className="loading-screen"><Brand/><span>A preparar o teu painel…</span></div>;
+  const data={products,setProducts,sales,settings,setSettings};
+  return <HashRouter><Routes><Route path="/login" element={session?<Navigate to="/dashboard"/>:<LoginScreen onAuth={setSession}/>}/><Route path="/checkout/:id" element={<CheckoutPage products={products}/>}/><Route element={session?<AdminLayout session={session} onLogout={()=>setSession(null)} data={data}/>:<Navigate to="/login"/>}><Route path="/dashboard" element={<Dashboard/>}/><Route path="/produtos" element={<ProductsPage/>}/><Route path="/funil" element={<SimplePage kind="funil"/>}/><Route path="/vendas" element={<SalesPage/>}/><Route path="/financeiro" element={<SimplePage kind="financeiro"/>}/><Route path="/gateways" element={<SimplePage kind="gateways"/>}/><Route path="/integracoes" element={<IntegrationsPage/>}/><Route path="/remarketing" element={<SimplePage kind="remarketing"/>}/><Route path="/cloudphones" element={<CloudPhonesPage/>}/><Route path="/definicoes" element={<SettingsPage/>}/></Route><Route path="/" element={<Navigate to={session?'/dashboard':'/login'}/>}/><Route path="*" element={<Navigate to={session?'/dashboard':'/login'}/>}/></Routes></HashRouter>;
+}
 
 export default App;
