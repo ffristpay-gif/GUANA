@@ -253,11 +253,6 @@ function SettingsPage() {
   </div>;
 }
 
-function CheckoutPage({products}) {
-  const {id}=useParams(); const product=products.find(p=>p.id===id);
-  return <div className="checkout-shell"><Brand/><div className="panel checkout-card"><div className="checkout-icon"><CreditCard size={26}/></div><div className="eyebrow">CHECKOUT SEGURO</div><h1>{product?'Finalizar pagamento':'Produto não encontrado'}</h1>{product?<><p className="muted">Estás a adquirir <b>{product.name}</b>.</p><div className="checkout-total"><small>TOTAL A PAGAR</small><strong>{money(product.price)} MZN</strong></div><div className="inline-note"><AlertCircle size={15}/> O processamento de pagamentos ainda não está ligado a um gateway.</div></>:<p className="muted">Este link não corresponde a um produto activo.</p>}</div></div>;
-}
-
 function App() {
   const [session,setSession]=useState(null);
   const [authReady,setAuthReady]=useState(false);
