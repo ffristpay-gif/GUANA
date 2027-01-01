@@ -166,7 +166,7 @@ export default function Checkout() {
            .from('products')
            .select('*')
            .eq('id', id)
-           .eq('active', true)
+           .eq('status', 'active')
            .single();
 
         if (error) throw error;
