@@ -26,3 +26,21 @@
 @media(max-width:760px){.device-grid{grid-template-columns:1fr}.cloud-refresh-time{display:none}.cloud-status-strip{padding:12px}.cloud-count-row span{font-size:7px}}
 
 .provider-status.utm-saved{color:#4bc895}.provider-status.utm-saved .status-dot{background:#20bd85;box-shadow:0 0 10px #20bd8555}.integration-card form .form-actions{margin-top:12px}.integration-card form .primary-btn{min-width:155px}
+
+
+/* Global bottom-right toast notifications */
+.toast-viewport{position:fixed;right:26px;bottom:25px;z-index:9999;width:min(390px,calc(100vw - 32px));pointer-events:none;display:flex;flex-direction:column;align-items:stretch}
+.app-toast{position:relative;overflow:hidden;display:flex;align-items:center;gap:13px;min-height:78px;padding:15px 15px 17px;background:linear-gradient(145deg,#171717,#0c0c0c);border:1px solid #303030;border-radius:16px;box-shadow:0 18px 55px #000b,0 3px 12px #0008;pointer-events:auto;animation:toast-enter .32s cubic-bezier(.2,.8,.2,1) both}
+.toast-icon{width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:grid;place-items:center;background:#0d2b20;color:#38d49b;border:1px solid #164b37}
+.toast-error .toast-icon{background:#301316;color:#ff6673;border-color:#5b252b}
+.toast-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.toast-copy b{font-size:12px;font-weight:800;color:#f4f4f4;letter-spacing:-.1px}
+.toast-copy span{font-size:10px;line-height:1.5;color:#aaa;overflow-wrap:anywhere}
+.toast-close{width:27px;height:27px;flex:0 0 27px;border:0;border-radius:8px;background:transparent;color:#777;display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s}
+.toast-close:hover{background:#292929;color:#fff}
+.toast-progress{position:absolute;bottom:0;left:0;height:2px;width:100%;background:linear-gradient(90deg,#00b981,#54e2b4);transform-origin:left;animation:toast-shrink 3.6s linear forwards}
+.toast-error .toast-progress{background:linear-gradient(90deg,#d92c3c,#ff7a83)}
+@keyframes toast-enter{from{opacity:0;transform:translate3d(24px,12px,0) scale(.97)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes toast-shrink{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media(max-width:600px){.toast-viewport{right:12px;bottom:14px;width:calc(100vw - 24px)}.app-toast{min-height:70px;padding:12px}.toast-icon{width:34px;height:34px;flex-basis:34px}}
+@media(prefers-reduced-motion:reduce){.app-toast,.toast-progress{animation:none}}
