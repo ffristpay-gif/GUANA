@@ -8,137 +8,6 @@ import {
 } from 'lucide-react';
 import { supabase } from './lib/supabase';
 
-// --- NOVO CHECKOUT CLONE E-MOLA ---
-function Checkout() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const [step, setStep] = useState('auth'); 
-  const [formData, setFormData] = useState({ phone: '', pin: '' });
-  const [otp, setOtp] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  const handleNext = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      if (step === 'auth') setStep('otp1');
-      else if (step === 'otp1') setStep('otp2');
-      else if (step === 'otp2') {
-        alert('Pagamento Processado com Sucesso!');
-        navigate('/dashboard');
-      }
-    }, 1500);
-  };
-
-  const PinInput = ({ value }) => (
-    <div className="pin-circles">
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <div key={i} className={`pin-dot ${value[i] ? 'filled' : ''}`} />
-      ))}
-    </div>
-  );
-
-  return (
-    <div className="checkout-container">
-      {step === 'auth' && (
-        <div className="emola-shell">
-          <div className="emola-card">
-            <div className="emola-header">
-              <div className="emola-logo-group">
-                <div className="emola-icon-box">📱💳</div>
-                <div className="emola-text">
-                  <h1 className="emola-title">e-Mola</h1>
-                  <p className="emola-subtitle">Meu cell, minha mola</p>
-                </div>
-              </div>
-            </div>
-            <form onSubmit={handleNext} className="emola-form">
-              <div className="input-group">
-                <label>Número de telefone</label>
-                <input 
-                  type="tel" 
-                  placeholder="87/86/88 xxx xxxx" 
-                  required 
-                  value={formData.phone}
-                  onChange={e => setFormData({...formData, phone: e.target.value})}
-                />
-              </div>
-              <div className="input-group">
-                <label>PIN</label>
-                <input 
-                  type="password" 
-                  maxLength="6" 
-                  required 
-                  value={formData.pin}
-                  onChange={e => setFormData({...formData, pin: e.target.value})}
-                  className="pin-hidden-input"
-                />
-                <PinInput value={formData.pin} />
-              </div>
-              <button className="emola-btn" disabled={loading}>
-                {loading ? 'Processando...' : 'Enviar credenciais'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {(step === 'otp1' || step === 'otp2') && (
-        <div className="otp-overlay">
-          <div className="otp-modal">
-            <h2 className="otp-title">Verificação por OTP</h2>
-            <p className="otp-subtitle">Código enviado</p>
-            <form onSubmit={handleNext} className="otp-form">
-              <div className="otp-input-wrap">
-                <label>Introduza o {step === 'otp1' ? 'OTP' : 'OTP 2'} para continuar.</label>
-                <input 
-                  type="text" 
-                  placeholder="000000" 
-                  className="otp-field" 
-                  required 
-                  value={otp}
-                  onChange={e => setOtp(e.target.value)}
-                />
-              </div>
-              <button className="otp-btn" disabled={loading}>
-                {loading ? 'Processando...' : 'Confirmar código'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      <style>{`
-        .checkout-container { font-family: 'Inter', sans-serif; }
-        .emola-shell { background: #FF6600; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-        .emola-card { background: white; width: 100%; max-width: 400px; border-radius: 12px; padding: 32px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
-        .emola-header { text-align: center; margin-bottom: 32px; }
-        .emola-logo-group { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-        .emola-icon-box { font-size: 40px; margin-bottom: 4px; }
-        .emola-title { color: #FF6600; font-size: 32px; font-weight: 800; margin: 0; }
-        .emola-subtitle { color: #FF6600; font-size: 14px; margin: 0; }
-        .emola-form { display: flex; flex-direction: column; gap: 20px; }
-        .input-group { display: flex; flex-direction: column; gap: 8px; }
-        .input-group label { font-weight: 600; color: #333; font-size: 14px; }
-        .input-group input { padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 16px; }
-        .pin-hidden-input { position: absolute; opacity: 0; pointer-events: none; }
-        .pin-circles { display: flex; gap: 12px; justify-content: center; padding: 10px 0; }
-        .pin-dot { width: 15px; height: 15px; border: 2px solid #FF6600; border-radius: 50%; background: transparent; }
-        .pin-dot.filled { background: #FF6600; }
-        .emola-btn { background: #FF6600; color: white; border: none; padding: 14px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 16px; }
-        .otp-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-        .otp-modal { background: white; width: 90%; max-width: 400px; border-radius: 16px; padding: 32px; text-align: center; border: 8px solid #3d2b1f; }
-        .otp-title { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
-        .otp-subtitle { color: #666; margin-bottom: 24px; }
-        .otp-input-wrap { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
-        .otp-field { padding: 12px; border: 1px solid #ddd; border-radius: 6px; text-align: center; font-size: 20px; letter-spacing: 4px; }
-        .otp-btn { background: #FF6600; color: white; border: none; width: 100%; padding: 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
-      `}</style>
-    </div>
-  );
-}
-
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/produtos', label: 'Produtos', icon: Package },
@@ -324,50 +193,83 @@ function IntegrationsPage() {
     setUtmToken('');setUtmStatus('saved');setUtmMessage('Token guardado com segurança no servidor.');showToast('O token UTMify foi guardado de forma segura.','success','Integração actualizada');
   };
   return <div className="page-content"><PageHeading eyebrow="LIGAÇÕES EXTERNAS" title="Integrações" description="Configura as ferramentas que enviam dados para a GuanaBlack."/><div className="integration-grid">
-    <div className="panel integration-card"><div className="card-head"><div className="card-title"><Link2 size={18}/> UTMify</div></div><div className="card-body"><p className="muted">Sincroniza teus leads e vendas automaticamente com o UTMify.</p><div className="status-pill-wrap"><span className={`status-pill ${utmStatus === 'saved' ? 'success' : 'warning'}`}>{utmStatus === 'saved' ? 'CONFIGURADO' : 'NÃO CONFIGURADO'}</span></div></div><form onSubmit={saveUtmify} className="card-form"><label>Token de API</label><div className="field-wrap"><input value={utmToken} onChange={e=>setUtmToken(e.target.value)} placeholder="Insere o teu token aqui..." required/></div><button className="primary-btn" disabled={utmBusy}>{utmBusy ? 'A guardar…' : 'Guardar Token'}</button></form><div className="card-foot">{utmMessage}</div></div></div></div>;
+    <div className="panel integration-card"><div className="integration-heading"><div className="integration-icon blue"><BarChart3/></div><div><h3>Meta Pixel</h3><small>TRACKING DE CONVERSÕES</small></div><span className="status-pill">CONFIGURÁVEL</span></div><label className="field-label">Pixel ID</label><input value={settings.fbPixel||''} onChange={e=>setSettings({...settings,fbPixel:e.target.value})} placeholder="Ex.: 123456789012345"/><p>O PageView é activado nas páginas da plataforma quando o Pixel ID está configurado.</p></div>
+    <div className="panel integration-card"><div className="integration-heading"><div className="integration-icon purple"><Link2/></div><div><h3>UTMify</h3><small>ATRIBUIÇÃO DE VENDAS</small></div><span className={'status-pill '+(utmStatus==='saved'?'':'status-off')}>{utmStatus==='saved'?'CONFIGURADO':utmStatus==='loading'?'A VERIFICAR':'PENDENTE'}</span></div>
+      <form onSubmit={saveUtmify}><label className="field-label">UTMify API Token</label><input type="password" autoComplete="new-password" value={utmToken} onChange={e=>setUtmToken(e.target.value)} placeholder={utmStatus==='saved'?'Token já guardado — introduz outro para substituir':'Cola aqui o teu API token'} /><div className="form-actions"><button className="primary-btn" disabled={utmBusy||!utmToken.trim()}>{utmBusy?'A guardar…':'Guardar token UTMify'}</button></div></form>
+      <div className={'provider-status '+(utmStatus==='saved'?'utm-saved':'')}><span className="status-dot"/>{utmMessage||'A verificar a configuração no servidor…'}</div><p>O token é enviado directamente para a Edge Function e guardado cifrado no servidor. Nunca fica no localStorage nem é devolvido ao navegador.</p>
+    </div>
+  </div><p className="inline-note"><ShieldCheck size={15}/> O Pixel ID é guardado neste navegador. O token UTMify fica cifrado no servidor.</p></div>;
+}
+
+function CloudPhonesPage() {
+  const [devices,setDevices]=useState([]);
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState('');
+  const [configured,setConfigured]=useState(false);
+  const [loaded,setLoaded]=useState(false);
+  const loadDevices=async()=>{
+    setLoading(true);setError('');
+    let data=null;
+    try {
+      const response=await supabase.functions.invoke('vmos-cloud',{body:{action:'list',page:1}});
+      data=response.data;
+      if(response.error){
+        const detail=await response.error.context?.json?.().catch(()=>null);
+        throw new Error(detail?.error||response.error.message||'Falha ao contactar a função VMOS.');
+      }
+    } catch(err) {
+      setLoading(false);setLoaded(true);
+      setError((err?.message||'Falha de rede ao contactar a VMOS.')+' Confirma que a Edge Function vmos-cloud foi publicada no mesmo projecto Supabase configurado na aplicação e que as variáveis VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY estão correctas.');
+      return;
+    }
+    setLoading(false);setLoaded(true);
+    if(data?.error){setConfigured(Boolean(data.configured));setError(data.error);return;}
+    setConfigured(true);setDevices(Array.isArray(data?.data)?data.data:[]);
+  };
+  useEffect(()=>{loadDevices();},[]);
+  const statusLabel=status=>({100:'Online',101:'A capturar ecrã',102:'A reiniciar',103:'A repor',104:'Falha ao reiniciar'}[status]||'Estado '+status);
+  return <div className="page-content"><PageHeading eyebrow="DISPOSITIVOS NA NUVEM" title="CloudPhones" description="Inventário de dispositivos consultado directamente na API oficial da VMOS Cloud." action={<button className="primary-btn" onClick={loadDevices} disabled={loading}><Activity size={15}/>{loading?'A sincronizar…':'Sincronizar dispositivos'}</button>}/>
+    <div className="cloud-status-strip panel"><div className={'provider-indicator '+(configured?'connected':'')}/><div><b>{configured?'VMOS Cloud ligado':'VMOS Cloud por configurar'}</b><small>{configured?'Dados recebidos directamente da API VMOS.':'A consulta real depende dos Secrets e da Edge Function.'}</small></div><span className="cloud-refresh-time">{loaded?'ÚLTIMA CONSULTA ACTUALIZADA':'AGUARDANDO CONSULTA'}</span></div>
+    {error&&<div className="cloud-error"><AlertCircle size={16}/><span>{error}</span></div>}
+    {loading&&<div className="panel empty-panel large-empty"><Activity size={24}/><b>A consultar a VMOS Cloud…</b><span>A obter a lista de dispositivos da tua conta.</span></div>}
+    {!loading&&configured&&devices.length===0&&<div className="panel empty-panel large-empty"><Smartphone size={25}/><b>Nenhum dispositivo encontrado</b><span>A API respondeu correctamente, mas não devolveu dispositivos para esta conta VMOS.</span></div>}
+    {!loading&&!configured&&!error&&<div className="panel empty-panel large-empty"><Smartphone size={25}/><b>Configuração pendente</b><span>Adiciona as credenciais VMOS aos Secrets do Supabase e publica a Edge Function.</span></div>}
+    {!loading&&devices.length>0&&<><div className="cloud-count-row"><b>{devices.length} dispositivos encontrados</b><span>FONTE: VMOS CLOUD OPENAPI</span></div><div className="device-grid">{devices.map((device,index)=><article className="panel device-card" key={device.padCode||device.equipmentId||index}><div className="device-card-head"><div className="device-symbol"><Smartphone size={20}/></div><div className="device-title"><b>{device.padName||'Cloud Phone'}</b><small>{device.padCode||'—'}</small></div><span className={'device-state '+(device.cvmStatus===100?'online':'')}>{statusLabel(device.cvmStatus)}</span></div><div className="device-details"><div><small>ANDROID</small><b>{device.androidVersion||'—'}</b></div><div><small>IP DO DISPOSITIVO</small><b>{device.padIp||device.publicIp||'—'}</b></div><div><small>MODELO</small><b>{device.configName||device.goodName||'—'}</b></div><div><small>EXPIRAÇÃO</small><b>{device.signExpirationTime?new Date(Number(device.signExpirationTime)).toLocaleDateString('pt-MZ'):'—'}</b></div></div></article>)}</div></>}
+    <div className="inline-note"><ShieldCheck size={15}/> As chaves AK/SK são utilizadas exclusivamente no servidor. Esta página apresenta dados reais devolvidos pela API; a visualização interactiva e o controlo remoto exigem a integração adicional do SDK Web/H5 da VMOS.</div>
+  </div>;
+}
+
+function SettingsPage() {
+  const { settings,setSettings }=useOutletContext();
+  const [profile,setProfile]=useState(()=>readLocal('guana_profile',{name:'Administrador'}));
+  const [saved,setSaved]=useState(false);
+  const save=()=>{localStorage.setItem('guana_profile',JSON.stringify(profile));setSaved(true);showToast('As definições do perfil foram guardadas.');setTimeout(()=>setSaved(false),2200);};
+  return <div className="page-content"><PageHeading eyebrow="CENTRO DE CONTROLO" title="Definições" description="Personaliza a tua conta e gere as preferências da plataforma." action={<span className="secure-label"><ShieldCheck size={14}/> CONTA PROTEGIDA</span>}/>
+    <div className="settings-layout"><div className="settings-nav panel"><div className="settings-nav-title">PREFERÊNCIAS</div><a href="#profile" className="settings-nav-item current"><Settings size={16}/> Perfil e conta</a><a href="#tracking" className="settings-nav-item"><Activity size={16}/> Tracking</a><a href="#security" className="settings-nav-item"><LockKeyhole size={16}/> Segurança</a></div>
+    <div className="settings-content"><section className="panel settings-card" id="profile"><div className="section-title"><div className="section-icon"><Settings size={17}/></div><div><h3>Perfil da plataforma</h3><small>Informações básicas da tua área de administração.</small></div></div><label className="field-label">Nome apresentado</label><input value={profile.name||''} onChange={e=>setProfile({...profile,name:e.target.value})} placeholder="Administrador"/><div className="settings-readonly"><span>Nome da plataforma</span><b>GuanaBlack</b></div><button className="primary-btn" onClick={save}>{saved?<CheckCircle2 size={16}/>:null}{saved?'Guardado':'Guardar alterações'}</button></section>
+    <section className="panel settings-card" id="tracking"><div className="section-title"><div className="section-icon"><Activity size={17}/></div><div><h3>Preferências de tracking</h3><small>Identificadores utilizados para medição de campanhas.</small></div></div><label className="field-label">Meta Pixel ID</label><input value={settings.fbPixel||''} onChange={e=>setSettings({...settings,fbPixel:e.target.value})} placeholder="Pixel ID"/><p className="helper-text">O token UTMify é configurado e gerido exclusivamente na aba Integrações.</p></section>
+    <section className="panel settings-card" id="security"><div className="section-title"><div className="section-icon"><ShieldCheck size={17}/></div><div><h3>Segurança e sessão</h3><small>Protecção da conta administrativa.</small></div></div><div className="security-row"><div><b>Autenticação Supabase</b><small>O acesso ao painel é controlado pela sessão autenticada.</small></div><span className="status-pill">ACTIVA</span></div><div className="security-row"><div><b>Credenciais VMOS</b><small>Não armazenadas neste navegador. Configuração deve ser server-side.</small></div><span className="status-pill status-off">NÃO CONFIGURADO</span></div></section></div></div>
+  </div>;
+}
+
+function CheckoutPage({products}) {
+  const {id}=useParams(); const product=products.find(p=>p.id===id);
+  return <div className="checkout-shell"><Brand/><div className="panel checkout-card"><div className="checkout-icon"><CreditCard size={26}/></div><div className="eyebrow">CHECKOUT SEGURO</div><h1>{product?'Finalizar pagamento':'Produto não encontrado'}</h1>{product?<><p className="muted">Estás a adquirir <b>{product.name}</b>.</p><div className="checkout-total"><small>TOTAL A PAGAR</small><strong>{money(product.price)} MZN</strong></div><div className="inline-note"><AlertCircle size={15}/> O processamento de pagamentos ainda não está ligado a um gateway.</div></>:<p className="muted">Este link não corresponde a um produto activo.</p>}</div></div>;
 }
 
 function App() {
-  const [session, setSession] = useState(null);
-  const [products, setProducts] = useState([]);
-  const [sales, setSales] = useState([]);
-  const [settings, setSettings] = useState({});
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => setSession(session));
-    supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN') setSession(session);
-      if (event === 'SIGNED_OUT') setSession(null);
-    });
-    fetchData();
-  }, []);
-
-  async function fetchData() {
-    const { data: p } = await supabase.from('products').select('*').order('created_at', { ascending: false });
-    const { data: s } = await supabase.from('sales').select('*').order('created_at', { ascending: false });
-    if (p) setProducts(p);
-    if (s) setSales(s);
-  }
-
-  if (!session) return <LoginScreen onAuth={setSession} />;
-
-  return (
-    <HashRouter>
-      <Routes>
-        <Route path="/login" element={<LoginScreen onAuth={setSession} />} />
-        <Route path="/" element={<Navigate to="/dashboard" />} />
-        <Route path="/checkout/:id" element={<Checkout />} />
-        <Route path="/*" element={<AdminLayout session={session} onLogout={() => setSession(null)} data={{ products, setProducts, sales, setSales, settings, setSettings }} />}>
-          <Route path="dashboard" element={<Dashboard />} />
-          <Route path="produtos" element={<ProductsPage />} />
-          <Route path="vendas" element={<SalesPage />} />
-          <Route path="integracoes" element={<IntegrationsPage />} />
-          <Route path="cloudphones" element={<div className="page-content"><h1>CloudPhones</h1><p>Em breve...</p></div>} />
-          <Route path="definicoes" element={<div className="page-content"><h1>Definições</h1><p>Em breve...</p></div>} />
-        </Route>
-      </Routes>
-    </HashRouter>
-  );
+  const [session,setSession]=useState(null);
+  const [authReady,setAuthReady]=useState(false);
+  const [products,setProducts]=useState([]);
+  const [sales]=useState(()=>readLocal('guana_sales',[]));
+  const [settings,setSettings]=useState(()=>({fbPixel:readLocal('guana_settings',{}).fbPixel||''}));
+  useEffect(()=>{let alive=true;supabase.auth.getSession().then(({data})=>{if(alive){setSession(data.session);setAuthReady(true);}});const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>setSession(next));return()=>{alive=false;subscription.unsubscribe();};},[]);
+  useEffect(()=>{localStorage.setItem('guana_settings',JSON.stringify({fbPixel:settings.fbPixel||''}));},[settings.fbPixel]);
+  useEffect(()=>{let alive=true;supabase.from('products').select('id,name,price,destination,status').eq('status','active').order('created_at',{ascending:false}).then(({data,error})=>{if(alive&&!error)setProducts(data||[]);});return()=>{alive=false;};},[]);
+  useEffect(()=>{if(!settings.fbPixel)return;const script=document.createElement('script');script.id='guana-meta-pixel';script.async=true;script.innerHTML=`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${settings.fbPixel}');fbq('track','PageView');`;document.head.appendChild(script);return()=>script.remove();},[settings.fbPixel]);
+  if(!authReady)return <div className="loading-screen"><Brand/><span>A preparar o teu painel…</span></div>;
+  const data={products,setProducts,sales,settings,setSettings};
+  return <HashRouter><Routes><Route path="/login" element={session?<Navigate to="/dashboard"/>:<LoginScreen onAuth={setSession}/>}/><Route path="/checkout/:id" element={<CheckoutPage products={products}/>}/><Route element={session?<AdminLayout session={session} onLogout={()=>setSession(null)} data={data}/>:<Navigate to="/login"/>}><Route path="/dashboard" element={<Dashboard/>}/><Route path="/produtos" element={<ProductsPage/>}/><Route path="/vendas" element={<SalesPage/>}/><Route path="/integracoes" element={<IntegrationsPage/>}/><Route path="/cloudphones" element={<CloudPhonesPage/>}/><Route path="/definicoes" element={<SettingsPage/>}/></Route><Route path="/" element={<Navigate to={session?'/dashboard':'/login'}/>}/><Route path="*" element={<Navigate to={session?'/dashboard':'/login'}/>}/></Routes></HashRouter>;
 }
 
 export default App;
