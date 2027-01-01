@@ -127,6 +127,7 @@ const AdminDashboard = ({ settings, setSettings, products, setProducts, sales, s
             { id: 'integrations', label: 'Integrações', icon: LinkIcon },
             { id: 'cloudphones', label: 'CloudPhones', icon: Smartphone },
             { id: 'sales', label: 'Vendas', icon: ShoppingCart },
+            { id: 'vmos', label: 'VMOS', icon: Settings },
             { id: 'settings', label: 'Definições', icon: Settings },
           ].map((item) => (
             <button
@@ -340,7 +341,7 @@ const AdminDashboard = ({ settings, setSettings, products, setProducts, sales, s
           </div>
         )}
 
-        {activeTab === 'settings' && (
+        {(activeTab === 'settings' || activeTab === 'vmos') && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <h1 className="text-3xl font-black tracking-tight">Definições de API</h1>
             <div className="bg-zinc-900 p-8 rounded-2xl border border-zinc-800 max-w-2xl space-y-6">
