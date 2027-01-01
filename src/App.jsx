@@ -1,4 +1,4 @@
-import Checkout from './Checkout';
+import Checkout from './src/Checkout';
 import React, { useEffect, useMemo, useState } from 'react';
 import { HashRouter, Routes, Route, Navigate, NavLink, Outlet, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import {
