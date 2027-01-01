@@ -92,7 +92,7 @@ const AdminDashboard = ({ settings, setSettings, products, setProducts, sales, s
   const [activeTab, setActiveTab] = useState('dashboard');
   const [newProduct, setNewProduct] = useState({ name: '', price: '247', destination: '' });
 
-  const addProduct = () => {
+  const addProduct = async () => {
     if (!newProduct.name || !newProduct.destination) return;
     const product = { ...newProduct, id: Date.now().toString(), status: 'active' };
     const { data, error } = await supabase.from('products').insert([product]).select('id,name,price,destination,status').single();
