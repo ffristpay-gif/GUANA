@@ -254,7 +254,7 @@ const AdminDashboard = ({ settings, setSettings, products, setProducts, sales, s
                   <p className="text-zinc-400 font-bold text-xl mb-8">{p.price} <span className="text-sm font-medium opacity-50">MZN</span></p>
                   <div className="flex gap-4">
                     <button onClick={() => {
-                      navigator.clipboard.writeText(`https://guana7.com/checkout/${p.id}`);
+                      navigator.clipboard.writeText(`https://guanablack.online/#/checkout/${p.id}`);
                       alert('Link de Checkout copiado!');
                     }} className="flex-1 bg-white text-black p-4 rounded-2xl text-sm font-black hover:bg-zinc-200 transition-all active:scale-95 shadow-lg">
                       Copiar Link
@@ -484,7 +484,7 @@ const CheckoutPage = ({ products }) => {
           <AlertCircle size={48} className="mx-auto mb-4 text-red-600" />
           <h1 className="text-2xl font-black mb-2">Produto não encontrado</h1>
           <p className="text-zinc-500 mb-8">O link de pagamento pode ter expirado ou o produto foi removido.</p>
-            <a href="/login" className="inline-block bg-red-600 px-6 py-3 rounded-xl font-bold">Voltar ao Início</a>
+            <a href="#/login" className="inline-block bg-red-600 px-6 py-3 rounded-xl font-bold">Voltar ao Início</a>
         </div>
       </div>
     );
