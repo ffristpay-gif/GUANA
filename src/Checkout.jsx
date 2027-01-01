@@ -1,300 +1,129 @@
-import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
-import { CheckCircle2 } from 'lucide-react';
-import { createClient } from '@supabase/supabase-js';
+import React, { useEffect, useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, Package, ShieldCheck } from 'lucide-react';
+import { supabase } from './lib/supabase';
 
-// Inicialização do Supabase
-const supabaseUrl = process.env.REACT_APP_SUPABASE_URL || 'https://your-project-url.supabase.co';
-const supabaseKey = process.env.REACT_APP_SUPABASE_ANON_KEY || 'your-anon-key';
-const supabase = createClient(supabaseUrl, supabaseKey);
-
-const styles = `
-  .emola-checkout-shell {
-    background-color: #FF6600;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: sans-serif;
-    padding: 20px;
-  }
-  .emola-card {
-    background: white;
-    width: 100%;
-    max-width: 400px;
-    border-radius: 24px;
-    padding: 40px 30px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-    text-align: center;
-  }
-  .emola-logo-area {
-    margin-bottom: 30px;
-  }
-  .emola-logo-text {
-    color: #FF6600;
-    font-size: 32px;
-    font-weight: bold;
-    display: block;
-  }
-  .emola-slogan {
-    color: #FF6600;
-    font-size: 14px;
-    display: block;
-    margin-top: -5px;
-  }
-  .emola-product-info {
-    margin-bottom: 20px;
-    padding: 15px;
-    background: #f9f9f9;
-    border-radius: 12px;
-    border: 1px solid #eee;
-    text-align: left;
-  }
-  .emola-product-name {
-    font-weight: bold;
-    font-size: 18px;
-    color: #333;
-    display: block;
-  }
-  .emola-product-price {
-    color: #FF6600;
-    font-weight: bold;
-    font-size: 20px;
-    display: block;
-  }
-  .emola-field-group {
-    text-align: left;
-    margin-bottom: 20px;
-  }
-  .emola-label {
-    display: block;
-    font-size: 16px;
-    font-weight: 600;
-    color: #000;
-    margin-bottom: 8px;
-  }
-  .emola-input {
-    width: 100%;
-    padding: 12px 15px;
-    border: 1px solid #DDD;
-    border-radius: 8px;
-    font-size: 16px;
-    box-sizing: border-box;
-  }
-  .emola-pin-container {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    margin: 20px 0;
-  }
-  .emola-pin-dot {
-    width: 15px;
-    height: 15px;
-    border: 2px solid #DDD;
-    border-radius: 50%;
-    background: transparent;
-  }
-  .emola-pin-dot.filled {
-    background: #FF6600;
-    border-color: #FF6600;
-  }
-  .emola-btn {
-    background-color: #FF6600;
-    color: white;
-    width: 100%;
-    padding: 15px;
-    border: none;
-    border-radius: 12px;
-    font-size: 16px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-  .emola-btn:hover { background-color: #E65C00; }
-  .emola-otp-overlay {
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0,0,0,0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    padding: 20px;
-  }
-  .emola-otp-modal {
-    background: white;
-    width: 100%;
-    max-width: 350px;
-    border-radius: 20px;
-    padding: 30px;
-    text-align: center;
-  }
-  .emola-otp-title {
-    font-size: 20px;
-    font-weight: bold;
-    margin-bottom: 15px;
-    display: block;
-  }
-  .emola-otp-text {
-    font-size: 14px;
-    color: #666;
-    margin-bottom: 20px;
-    display: block;
-  }
-  .emola-otp-input {
-    width: 100%;
-    padding: 12px;
-    border: 1px solid #DDD;
-    border-radius: 8px;
-    text-align: center;
-    font-size: 18px;
-    margin-bottom: 20px;
-    box-sizing: border-box;
-  }
-`;
+const money = value => new Intl.NumberFormat('pt-MZ', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+}).format(Number(value) || 0);
 
 export default function Checkout() {
   const { id } = useParams();
   const [product, setProduct] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [step, setStep] = useState('ID');
-  const [phone, setPhone] = useState('');
-  const [pin, setPin] = useState('');
-  const [otp, setOtp] = useState('');
+  const [status, setStatus] = useState('loading');
+  const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
-    async function fetchProduct() {
-      try {
-        const { data, error } = await supabase
-          .from('products')
-          .select('*')
-          .eq('id', id)
-          .single();
+    let active = true;
 
-        if (error) throw error;
-        setProduct(data);
-      } catch (err) {
-        console.error('Erro ao carregar produto:', err);
-      } finally {
-        setLoading(false);
+    async function loadProduct() {
+      setStatus('loading');
+      setErrorMessage('');
+      setProduct(null);
+
+      if (!id) {
+        setStatus('not-found');
+        return;
       }
+
+      const { data, error } = await supabase
+        .from('products')
+        .select('id,name,price,destination,status')
+        .eq('id', id)
+        .maybeSingle();
+
+      if (!active) return;
+
+      if (error) {
+        console.error('Erro ao consultar produto:', error);
+        setErrorMessage(error.message || 'Erro ao consultar a base de dados.');
+        setStatus('error');
+        return;
+      }
+
+      if (!data) {
+        setStatus('not-found');
+        return;
+      }
+
+      if (String(data.status || '').toLowerCase() !== 'active') {
+        setStatus('inactive');
+        return;
+      }
+
+      setProduct(data);
+      setStatus('ready');
     }
-    fetchProduct();
+
+    loadProduct();
+    return () => { active = false; };
   }, [id]);
 
-  const handlePinChange = (e) => {
-    const val = e.target.value.replace(/\D/g, '').slice(0, 5);
-    setPin(val);
-  };
-
-  if (loading) {
-    return (
-      <div className="emola-checkout-shell">
-        <div className="emola-card">Carregando...</div>
-      </div>
-    );
-  }
-
-  if (!product) {
-    return (
-      <div className="emola-checkout-shell">
-        <div className="emola-card">Produto não encontrado.</div>
-      </div>
-    );
-  }
-
   return (
-    <>
-      <style>{styles}</style>
-      <div className="emola-checkout-shell">
-        <div className="emola-card">
-          <div className="emola-logo-area">
-            <span className="emola-logo-text">e-Mola</span>
-            <span className="emola-slogan">Meu cell, minha mola</span>
-          </div>
-
-          <div className="emola-product-info">
-            <span className="emola-product-name">{product.name}</span>
-            <span className="emola-product-price">{product.price} MT</span>
-          </div>
-
-          <div className="emola-field-group">
-            <label className="emola-label">Número de telefone</label>
-            <input
-              className="emola-input"
-              placeholder="87/86/88 XXX XXXX"
-              value={phone}
-              onChange={e => setPhone(e.target.value)}
-            />
-          </div>
-
-          <label className="emola-label" style={{ textAlign: 'left', display: 'block', marginBottom: '8px' }}>PIN</label>
-          <div className="emola-pin-container">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className={`emola-pin-dot ${pin.length > i ? 'filled' : ''}`} />
-            ))}
-          </div>
-          <input
-            type="password"
-            style={{ opacity: 0, position: 'absolute', pointerEvents: 'none' }}
-            value={pin}
-            onChange={handlePinChange}
-          />
-
-          <button className="emola-btn" onClick={() => setStep('OTP1')}>
-            Enviar credenciais
-          </button>
+    <main style={{
+      minHeight: '100vh', background: '#0b0b0d', color: '#fff',
+      display: 'grid', placeItems: 'center', padding: 20,
+      fontFamily: 'Arial, sans-serif'
+    }}>
+      <section style={{
+        width: '100%', maxWidth: 440, boxSizing: 'border-box',
+        background: '#171719', border: '1px solid #303034',
+        borderRadius: 20, padding: 28
+      }}>
+        <div style={{ color: '#ed354b', marginBottom: 18 }}><Package size={30} /></div>
+        <div style={{ color: '#ed354b', fontSize: 11, fontWeight: 700, letterSpacing: 2 }}>
+          GUANABLACK CHECKOUT
         </div>
+        <h1 style={{ margin: '10px 0 22px' }}>Finalizar pedido</h1>
 
-        {step === 'OTP1' && (
-          <div className="emola-otp-overlay">
-            <div className="emola-otp-modal">
-              <span className="emola-otp-title">Verificação por OTP</span>
-              <span className="emola-otp-text">Código enviado para {phone}</span>
-              <input
-                className="emola-otp-input"
-                placeholder="Introduza o OTP para continuar"
-                value={otp}
-                onChange={e => setOtp(e.target.value)}
-              />
-              <button className="emola-btn" onClick={() => { setOtp(''); setStep('OTP2'); }}>
-                Confirmar código
-              </button>
-            </div>
+        {status === 'loading' && <p>A carregar produto...</p>}
+        {status === 'not-found' && <p>Produto não encontrado. Confirma se o link de checkout está correcto.</p>}
+        {status === 'inactive' && <p>Este produto está actualmente indisponível.</p>}
+        {status === 'error' && (
+          <div style={{ background: '#332323', color: '#ffb5b5', padding: 14, borderRadius: 10 }}>
+            <AlertCircle size={17} />
+            <p>Não foi possível carregar o produto.</p>
+            <small>{errorMessage}</small>
           </div>
         )}
 
-        {step === 'OTP2' && (
-          <div className="emola-otp-overlay">
-            <div className="emola-otp-modal">
-              <span className="emola-otp-title">Verificação por OTP</span>
-              <span className="emola-otp-text">Confirme o código de segurança</span>
-              <input
-                className="emola-otp-input"
-                placeholder="Introduza o OTP para continuar"
-                value={otp}
-                onChange={e => setOtp(e.target.value)}
-              />
-              <button className="emola-btn" onClick={() => setStep('SUCCESS')}>
-                Confirmar código
-              </button>
+        {status === 'ready' && product && (
+          <>
+            <div style={{ background: '#222225', padding: 18, borderRadius: 12 }}>
+              <div style={{ color: '#aaa', fontSize: 11, marginBottom: 8 }}>PRODUTO</div>
+              <strong>{product.name}</strong>
+              <div style={{ color: '#aaa', fontSize: 12, marginTop: 8 }}>
+                Referência: {product.id}
+              </div>
             </div>
-          </div>
+            <div style={{
+              display: 'flex', justifyContent: 'space-between',
+              borderTop: '1px solid #333', marginTop: 22, paddingTop: 18
+            }}>
+              <strong>Total</strong>
+              <strong style={{ color: '#ed354b' }}>{money(product.price)} MZN</strong>
+            </div>
+            <div style={{
+              background: '#29251c', color: '#f1d28b', padding: 14,
+              borderRadius: 10, marginTop: 22, fontSize: 13
+            }}>
+              <AlertCircle size={16} />
+              <p>O pagamento ainda não está configurado. Nenhum pagamento foi iniciado ou confirmado.</p>
+            </div>
+          </>
         )}
 
-        {step === 'SUCCESS' && (
-          <div className="emola-otp-overlay">
-            <div className="emola-otp-modal">
-              <CheckCircle2 size={48} color="#FF6600" style={{ margin: '0 auto 20px' }} />
-              <span className="emola-otp-title">Processado</span>
-              <span className="emola-otp-text">
-                A transação de {product.price} MT para {product.name} foi concluída com sucesso.
-              </span>
-              <button className="emola-btn" onClick={() => setStep('ID')}>Voltar</button>
-            </div>
-          </div>
-        )}
-      </div>
-    </>
+        <Link to="/login" style={{
+          display: 'flex', gap: 8, alignItems: 'center', color: '#fff',
+          marginTop: 24, textDecoration: 'none'
+        }}>
+          <ArrowLeft size={16} /> Voltar
+        </Link>
+        <p style={{ color: '#888', fontSize: 11, marginTop: 22 }}>
+          <ShieldCheck size={13} /> Nunca introduzas PIN ou códigos OTP nesta página.
+        </p>
+      </section>
+    </main>
   );
 }
