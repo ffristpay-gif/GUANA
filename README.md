@@ -48,3 +48,22 @@ A lista de dispositivos utiliza a VMOS Cloud OpenAPI através de uma Supabase Ed
 4. Se a VMOS tiver uma whitelist de IP activa, autoriza o IP de saída utilizado pela função Supabase.
 
 A função implementa a assinatura SHA-256 V2 e consulta `/vcpcloud/api/padApi/userPadList`. A visualização/controlo interactivo do ecrã do telefone requer também o SDK Web/H5 da VMOS e será uma etapa separada.
+
+## Deploy e configuração das integrações
+
+O workflow `Deploy Supabase Edge Functions` publica as funções `vmos-cloud` e `integration-settings` quando há alterações em `supabase/functions` ou pode ser executado manualmente.
+
+Adiciona estes GitHub Actions repository secrets:
+- `SUPABASE_ACCESS_TOKEN`: token pessoal de acesso à Supabase.
+- `SUPABASE_PROJECT_REF`: referência do projecto Supabase que corresponde a `VITE_SUPABASE_URL`.
+
+Para CloudPhones, adiciona também aos Supabase Edge Function Secrets:
+- `VMOS_ACCESS_KEY_ID`
+- `VMOS_SECRET_ACCESS_KEY`
+
+Para UTMify, cria uma chave forte e aleatória e adiciona-a como Supabase Edge Function Secret:
+- `INTEGRATION_ENCRYPTION_KEY`
+
+A tabela privada `integration_secrets` é criada pela migration `supabase/migrations/20270101000100_integration_secrets.sql`. Aplica a migration no projecto Supabase antes de guardar o token UTMify. O token é cifrado com AES-GCM no servidor e não é devolvido ao frontend.
+
+Depois de adicionares os GitHub secrets, executa o workflow **Deploy Supabase Edge Functions** em Actions. A função CloudPhones deixa de devolver erro de função inexistente depois de publicada no mesmo projecto Supabase da aplicação.
