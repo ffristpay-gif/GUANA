@@ -161,10 +161,29 @@ function IntegrationsPage() {
 }
 
 function CloudPhonesPage() {
-  const { settings }=useOutletContext();
-  return <div className="page-content"><PageHeading eyebrow="DISPOSITIVOS NA NUVEM" title="CloudPhones" description="Gestão de dispositivos Android remotos através de um fornecedor conectado."/>
-    <div className="cloud-hero panel"><div className="cloud-orb"><Smartphone size={31}/></div><div className="cloud-hero-copy"><span className="status-pill status-off">SEM FORNECEDOR LIGADO</span><h2>Os teus dispositivos, num só centro de controlo.</h2><p>Para apresentar dispositivos reais, iniciar sessões e executar acções, a plataforma precisa de comunicar com a API do fornecedor de cloud phones.</p></div></div>
-    <div className="integration-grid cloud-grid"><div className="panel integration-card"><div className="integration-heading"><div className="integration-icon red"><Smartphone/></div><div><h3>VMOS Cloud</h3><small>PROVEDOR DE CLOUD PHONE</small></div></div><div className="provider-status"><span className="status-dot muted-dot"/> API não configurada no servidor</div><p>As credenciais VMOS não devem ser expostas no navegador nem guardadas em localStorage. A ligação requer uma função backend segura, documentação/API do fornecedor e credenciais válidas.</p><button className="secondary-btn" onClick={()=>location.hash='#/definicoes'}>Ver definições e requisitos <ArrowUpRight size={14}/></button></div><div className="panel requirements-card"><h3>Para activar dispositivos reais</h3><ul><li><CheckCircle2/> Conta activa no fornecedor</li><li><CheckCircle2/> Documentação oficial da API</li><li><CheckCircle2/> Access Key e Secret Key</li><li><CheckCircle2/> Backend seguro para assinar pedidos</li></ul><div className="inline-note"><AlertCircle size={15}/> Nenhum dispositivo fictício é mostrado como se estivesse online.</div></div></div>
+  const [devices,setDevices]=useState([]);
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState('');
+  const [configured,setConfigured]=useState(false);
+  const [loaded,setLoaded]=useState(false);
+  const loadDevices=async()=>{
+    setLoading(true);setError('');
+    const {data,error:invokeError}=await supabase.functions.invoke('vmos-cloud',{body:{action:'list',page:1}});
+    setLoading(false);setLoaded(true);
+    if(invokeError){setError(invokeError.message||'Não foi possível contactar a função VMOS.');return;}
+    if(data?.error){setConfigured(Boolean(data.configured));setError(data.error);return;}
+    setConfigured(true);setDevices(Array.isArray(data?.data)?data.data:[]);
+  };
+  useEffect(()=>{loadDevices();},[]);
+  const statusLabel=status=>({100:'Online',101:'A capturar ecrã',102:'A reiniciar',103:'A repor',104:'Falha ao reiniciar'}[status]||'Estado '+status);
+  return <div className="page-content"><PageHeading eyebrow="DISPOSITIVOS NA NUVEM" title="CloudPhones" description="Inventário de dispositivos consultado directamente na API oficial da VMOS Cloud." action={<button className="primary-btn" onClick={loadDevices} disabled={loading}><Activity size={15}/>{loading?'A sincronizar…':'Sincronizar dispositivos'}</button>}/>
+    <div className="cloud-status-strip panel"><div className={'provider-indicator '+(configured?'connected':'')}/><div><b>{configured?'VMOS Cloud ligado':'VMOS Cloud por configurar'}</b><small>{configured?'Dados recebidos directamente da API VMOS.':'A consulta real depende dos Secrets e da Edge Function.'}</small></div><span className="cloud-refresh-time">{loaded?'ÚLTIMA CONSULTA ACTUALIZADA':'AGUARDANDO CONSULTA'}</span></div>
+    {error&&<div className="cloud-error"><AlertCircle size={16}/><span>{error}</span></div>}
+    {loading&&<div className="panel empty-panel large-empty"><Activity size={24}/><b>A consultar a VMOS Cloud…</b><span>A obter a lista de dispositivos da tua conta.</span></div>}
+    {!loading&&configured&&devices.length===0&&<div className="panel empty-panel large-empty"><Smartphone size={25}/><b>Nenhum dispositivo encontrado</b><span>A API respondeu correctamente, mas não devolveu dispositivos para esta conta VMOS.</span></div>}
+    {!loading&&!configured&&!error&&<div className="panel empty-panel large-empty"><Smartphone size={25}/><b>Configuração pendente</b><span>Adiciona as credenciais VMOS aos Secrets do Supabase e publica a Edge Function.</span></div>}
+    {!loading&&devices.length>0&&<><div className="cloud-count-row"><b>{devices.length} dispositivos encontrados</b><span>FONTE: VMOS CLOUD OPENAPI</span></div><div className="device-grid">{devices.map((device,index)=><article className="panel device-card" key={device.padCode||device.equipmentId||index}><div className="device-card-head"><div className="device-symbol"><Smartphone size={20}/></div><div className="device-title"><b>{device.padName||'Cloud Phone'}</b><small>{device.padCode||'—'}</small></div><span className={'device-state '+(device.cvmStatus===100?'online':'')}>{statusLabel(device.cvmStatus)}</span></div><div className="device-details"><div><small>ANDROID</small><b>{device.androidVersion||'—'}</b></div><div><small>IP DO DISPOSITIVO</small><b>{device.padIp||device.publicIp||'—'}</b></div><div><small>MODELO</small><b>{device.configName||device.goodName||'—'}</b></div><div><small>EXPIRAÇÃO</small><b>{device.signExpirationTime?new Date(Number(device.signExpirationTime)).toLocaleDateString('pt-MZ'):'—'}</b></div></div></article>)}</div></>}
+    <div className="inline-note"><ShieldCheck size={15}/> As chaves AK/SK são utilizadas exclusivamente no servidor. Esta página apresenta dados reais devolvidos pela API; a visualização interactiva e o controlo remoto exigem a integração adicional do SDK Web/H5 da VMOS.</div>
   </div>;
 }
 
