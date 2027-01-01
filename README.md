@@ -28,5 +28,3 @@ A pasta `dist` será criada depois de uma compilação bem-sucedida.
 - Build Command: `npm run build`
 - Output Directory: `dist`
 
-## Nota de segurança
-Este pacote é uma estrutura inicial funcional. Não inclui o fluxo original de recolha de PIN/OTP nem chamadas para transferir fundos. Não coloque chaves secretas ou credenciais privadas no frontend. Para funcionalidades reais, implemente autenticação e operações financeiras apenas através de integrações oficiais e um backend seguro.
