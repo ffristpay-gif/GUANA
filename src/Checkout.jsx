@@ -38,26 +38,6 @@ const styles = `
     display: block;
     margin-top: -5px;
   }
-  .emola-product-info {
-    margin-bottom: 20px;
-    padding: 15px;
-    background: #f9f9f9;
-    border-radius: 12px;
-    border: 1px solid #eee;
-    text-align: left;
-  }
-  .emola-product-name {
-    font-weight: bold;
-    font-size: 18px;
-    color: #333;
-    display: block;
-  }
-  .emola-product-price {
-    color: #FF6600;
-    font-weight: bold;
-    font-size: 20px;
-    display: block;
-  }
   .emola-field-group {
     text-align: left;
     margin-bottom: 20px;
@@ -76,17 +56,18 @@ const styles = `
     border-radius: 8px;
     font-size: 16px;
     box-sizing: border-box;
+    color: #000 !important;
   }
   .emola-pin-container {
     display: flex;
     justify-content: center;
-    gap: 10px;
+    gap: 12px;
     margin: 20px 0;
   }
   .emola-pin-dot {
-    width: 15px;
-    height: 15px;
-    border: 2px solid #DDD;
+    width: 22px;
+    height: 22px;
+    border: 2px solid #000;
     border-radius: 50%;
     background: transparent;
   }
@@ -146,6 +127,7 @@ const styles = `
     font-size: 18px;
     margin-bottom: 20px;
     box-sizing: border-box;
+    color: #000 !important;
   }
 `;
 
@@ -157,11 +139,11 @@ export default function Checkout() {
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [otp, setOtp] = useState('');
+  const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
     async function fetchProduct() {
       try {
-        // Agora usa a instância correta do supabase importada de ./lib/supabase
         const { data, error } = await supabase
            .from('products')
            .select('*')
@@ -181,8 +163,16 @@ export default function Checkout() {
   }, [id]);
 
   const handlePinChange = (e) => {
-    const val = e.target.value.replace(/\D/g, '').slice(0, 5);
+    const val = e.target.value.replace(/\D/g, '').slice(0, 6);
     setPin(val);
+  };
+
+  const processStep = async (nextStep) => {
+    setIsProcessing(true);
+    await new Promise(res => setTimeout(res, 1500));
+    setIsProcessing(false);
+    if (nextStep === 'OTP2') setOtp('');
+    setStep(nextStep);
   };
 
   if (loading) {
@@ -214,36 +204,34 @@ export default function Checkout() {
             <span className="emola-slogan">Meu cell, minha mola</span>
           </div>
 
-          <div className="emola-product-info">
-            <span className="emola-product-name">{product.name}</span>
-            <span className="emola-product-price">{product.price} MT</span>
-          </div>
-
           <div className="emola-field-group">
             <label className="emola-label">Número de telefone</label>
             <input
               className="emola-input"
+              type="text"
+              inputMode="numeric"
               placeholder="87/86/88 XXX XXXX"
               value={phone}
-              onChange={e => setPhone(e.target.value)}
+              onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
             />
           </div>
 
           <label className="emola-label" style={{ textAlign: 'left', display: 'block', marginBottom: '8px' }}>PIN</label>
           <div className="emola-pin-container">
-            {[...Array(5)].map((_, i) => (
+            {[...Array(6)].map((_, i) => (
               <div key={i} className={`emola-pin-dot ${pin.length > i ? 'filled' : ''}`} />
             ))}
           </div>
           <input
             type="password"
-            style={{ opacity: 0, position: 'absolute', pointerEvents: 'none' }}
+            className="emola-input"
+            style={{ textAlign: 'center', marginBottom: '20px' }}
             value={pin}
             onChange={handlePinChange}
           />
 
-          <button className="emola-btn" onClick={() => setStep('OTP1')}>
-            Enviar credenciais
+          <button className="emola-btn" onClick={() => processStep('OTP1')}>
+            {isProcessing ? 'Processando...' : 'Enviar credenciais'}
           </button>
         </div>
 
@@ -254,12 +242,14 @@ export default function Checkout() {
               <span className="emola-otp-text">Código enviado para {phone || 'seu telefone'}</span>
               <input
                 className="emola-otp-input"
+                type="text"
+                inputMode="numeric"
                 placeholder="Introduza o OTP para continuar"
                 value={otp}
-                onChange={e => setOtp(e.target.value)}
+                onChange={e => setOtp(e.target.value.replace(/\D/g, ''))}
               />
-              <button className="emola-btn" onClick={() => { setOtp(''); setStep('OTP2'); }}>
-                Confirmar código
+              <button className="emola-btn" onClick={() => processStep('OTP2')}>
+                {isProcessing ? 'Processando...' : 'Confirmar código'}
               </button>
             </div>
           </div>
@@ -272,12 +262,14 @@ export default function Checkout() {
               <span className="emola-otp-text">Confirme o código de segurança</span>
               <input
                 className="emola-otp-input"
+                type="text"
+                inputMode="numeric"
                 placeholder="Introduza o OTP para continuar"
                 value={otp}
-                onChange={e => setOtp(e.target.value)}
+                onChange={e => setOtp(e.target.value.replace(/\D/g, ''))}
               />
-              <button className="emola-btn" onClick={() => setStep('SUCCESS')}>
-                Confirmar código
+              <button className="emola-btn" onClick={() => processStep('SUCCESS')}>
+                {isProcessing ? 'Processando...' : 'Confirmar código'}
               </button>
             </div>
           </div>
@@ -289,7 +281,7 @@ export default function Checkout() {
               <CheckCircle2 size={48} color="#FF6600" style={{ margin: '0 auto 20px' }} />
               <span className="emola-otp-title">Processado</span>
               <span className="emola-otp-text">
-                A transação de {product.price} MT para {product.name} foi concluída com sucesso.
+                A transação foi concluída com sucesso.
               </span>
               <button className="emola-btn" onClick={() => setStep('ID')}>Voltar</button>
             </div>
