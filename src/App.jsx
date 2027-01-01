@@ -20,6 +20,37 @@ const NAV = [
 const money = value => new Intl.NumberFormat('pt-MZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0);
 const readLocal = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 
+function showToast(message, type = 'success', title) {
+  window.dispatchEvent(new CustomEvent('guanablack:toast', { detail: { message, type, title } }));
+}
+
+function ToastViewport() {
+  const [toast,setToast]=useState(null);
+  useEffect(()=>{
+    const onToast=event=>{
+      setToast({...event.detail,id:Date.now()});
+    };
+    window.addEventListener('guanablack:toast',onToast);
+    return()=>window.removeEventListener('guanablack:toast',onToast);
+  },[]);
+  useEffect(()=>{
+    if(!toast)return;
+    const timer=setTimeout(()=>setToast(null),3600);
+    return()=>clearTimeout(timer);
+  },[toast]);
+  if(!toast)return null;
+  const success=toast.type!=='error';
+  return <div className="toast-viewport" aria-live="polite" aria-atomic="true">
+    <div className={'app-toast '+(success?'toast-success':'toast-error')} role="status">
+      <div className="toast-icon">{success?<CheckCircle2 size={19}/>:<AlertCircle size={19}/>}</div>
+      <div className="toast-copy"><b>{toast.title||(success?'Tudo certo!':'Não foi possível concluir')}</b><span>{toast.message}</span></div>
+      <button className="toast-close" onClick={()=>setToast(null)} aria-label="Fechar notificação"><X size={15}/></button>
+      <i className="toast-progress"/>
+    </div>
+  </div>;
+}
+
+
 function Brand({ compact = false }) {
   return <div className="brand"><span className="brand-mark">G</span>{!compact && <span>GUANA<span className="brand-red">BLACK</span></span>}</div>;
 }
@@ -80,6 +111,7 @@ function AdminLayout({ session, onLogout, data }) {
       <header className="mobile-header"><button className="icon-button" onClick={()=>setMobileOpen(true)}><Menu/></button><Brand/></header>
       <Outlet context={data}/>
     </main>
+    <ToastViewport/>
   </div>;
 }
 
@@ -121,12 +153,12 @@ function ProductsPage() {
   const { products, setProducts } = useOutletContext();
   const [form,setForm] = useState({name:'',price:'',destination:''});
   const [busy,setBusy] = useState(false);
-  const add = async e => { e.preventDefault(); setBusy(true); const item={...form,id:Date.now().toString(),status:'active'}; const {data,error}=await supabase.from('products').insert([item]).select('id,name,price,destination,status').single(); setBusy(false); if(error){alert('Erro ao guardar produto: '+error.message);return;} setProducts(old=>[data,...old]);setForm({name:'',price:'',destination:''}); };
-  const remove = async id => { if(!confirm('Queres mesmo eliminar este produto?'))return; const {error}=await supabase.from('products').delete().eq('id',id);if(error){alert(error.message);return;}setProducts(old=>old.filter(p=>p.id!==id)); };
+  const add = async e => { e.preventDefault(); setBusy(true); const item={...form,id:Date.now().toString(),status:'active'}; const {data,error}=await supabase.from('products').insert([item]).select('id,name,price,destination,status').single(); setBusy(false); if(error){showToast('Erro ao guardar produto: '+error.message,'error');return;}else{showToast('O produto foi adicionado ao catálogo.');} setProducts(old=>[data,...old]);setForm({name:'',price:'',destination:''}); };
+  const remove = async id => { if(!confirm('Queres mesmo eliminar este produto?'))return; const {error}=await supabase.from('products').delete().eq('id',id);if(error){showToast(error.message,'error');return;}setProducts(old=>old.filter(p=>p.id!==id));showToast('Produto eliminado com sucesso.'); };
   return <div className="page-content"><PageHeading eyebrow="CATÁLOGO" title="Produtos" description="Cria e gere os produtos disponíveis no teu checkout." action={<span className="count-chip">{products.length} PRODUTOS</span>}/>
     <form className="panel form-panel" onSubmit={add}><div className="section-title"><div className="section-icon"><Plus size={17}/></div><div><h3>Novo produto</h3><small>Preenche os dados para adicionar ao catálogo.</small></div></div><div className="form-grid"><label>Nome do produto<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Ex.: Plano Premium" required/></label><label>Preço (MZN)<input type="number" min="1" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} placeholder="199" required/></label><label>Número de destino<input value={form.destination} onChange={e=>setForm({...form,destination:e.target.value})} placeholder="84XXXXXXX" required/></label></div><div className="form-actions"><button className="primary-btn" disabled={busy}><Plus size={16}/>{busy?'A guardar…':'Adicionar produto'}</button></div></form>
     <div className="section-title list-title"><div><h3>Os teus produtos</h3><small>Produtos guardados na base de dados.</small></div></div>
-    {products.length===0?<div className="panel empty-panel"><Package size={25}/><b>Ainda não existem produtos</b><span>Adiciona o primeiro produto usando o formulário acima.</span></div>:<div className="product-grid">{products.map(p=><article className="panel product-card" key={p.id}><div className="product-card-top"><div className="product-icon"><Package/></div><span className="status-pill">ACTIVO</span></div><h3>{p.name}</h3><strong>{money(p.price)} <small>MZN</small></strong><p>Destino: {p.destination}</p><div className="product-actions"><button className="secondary-btn" onClick={()=>{navigator.clipboard.writeText(location.origin+'/#/checkout/'+p.id);alert('Link copiado.')}}><ExternalLink size={14}/> Copiar checkout</button><button className="danger-icon" onClick={()=>remove(p.id)} title="Eliminar"><Trash2 size={16}/></button></div></article>)}</div>}
+    {products.length===0?<div className="panel empty-panel"><Package size={25}/><b>Ainda não existem produtos</b><span>Adiciona o primeiro produto usando o formulário acima.</span></div>:<div className="product-grid">{products.map(p=><article className="panel product-card" key={p.id}><div className="product-card-top"><div className="product-icon"><Package/></div><span className="status-pill">ACTIVO</span></div><h3>{p.name}</h3><strong>{money(p.price)} <small>MZN</small></strong><p>Destino: {p.destination}</p><div className="product-actions"><button className="secondary-btn" onClick={async()=>{try{await navigator.clipboard.writeText(location.origin+'/#/checkout/'+p.id);showToast('Link de checkout copiado para a área de transferência.','success','Link copiado');}catch{showToast('Não foi possível copiar o link. Verifica as permissões do navegador.','error');}}}><ExternalLink size={14}/> Copiar checkout</button><button className="danger-icon" onClick={()=>remove(p.id)} title="Eliminar"><Trash2 size={16}/></button></div></article>)}</div>}
   </div>;
 }
 
@@ -211,7 +243,7 @@ function SettingsPage() {
   const { settings,setSettings }=useOutletContext();
   const [profile,setProfile]=useState(()=>readLocal('guana_profile',{name:'Administrador'}));
   const [saved,setSaved]=useState(false);
-  const save=()=>{localStorage.setItem('guana_profile',JSON.stringify(profile));setSaved(true);setTimeout(()=>setSaved(false),2200);};
+  const save=()=>{localStorage.setItem('guana_profile',JSON.stringify(profile));setSaved(true);showToast('As definições do perfil foram guardadas.');setTimeout(()=>setSaved(false),2200);};
   return <div className="page-content"><PageHeading eyebrow="CENTRO DE CONTROLO" title="Definições" description="Personaliza a tua conta e gere as preferências da plataforma." action={<span className="secure-label"><ShieldCheck size={14}/> CONTA PROTEGIDA</span>}/>
     <div className="settings-layout"><div className="settings-nav panel"><div className="settings-nav-title">PREFERÊNCIAS</div><a href="#profile" className="settings-nav-item current"><Settings size={16}/> Perfil e conta</a><a href="#tracking" className="settings-nav-item"><Activity size={16}/> Tracking</a><a href="#security" className="settings-nav-item"><LockKeyhole size={16}/> Segurança</a></div>
     <div className="settings-content"><section className="panel settings-card" id="profile"><div className="section-title"><div className="section-icon"><Settings size={17}/></div><div><h3>Perfil da plataforma</h3><small>Informações básicas da tua área de administração.</small></div></div><label className="field-label">Nome apresentado</label><input value={profile.name||''} onChange={e=>setProfile({...profile,name:e.target.value})} placeholder="Administrador"/><div className="settings-readonly"><span>Nome da plataforma</span><b>GuanaBlack</b></div><button className="primary-btn" onClick={save}>{saved?<CheckCircle2 size={16}/>:null}{saved?'Guardado':'Guardar alterações'}</button></section>
