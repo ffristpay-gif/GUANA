@@ -188,9 +188,9 @@ function IntegrationsPage() {
     setUtmBusy(true);setUtmMessage('');
     const {data,error}=await supabase.functions.invoke('integration-settings',{body:{action:'save-utmify',token:utmToken.trim()}});
     setUtmBusy(false);
-    if(error){setUtmStatus('unavailable');setUtmMessage(error.message||'Falha ao guardar token.');return;}
-    if(data?.error){setUtmStatus('unavailable');setUtmMessage(data.error);return;}
-    setUtmToken('');setUtmStatus('saved');setUtmMessage('Token guardado com segurança no servidor.');
+    if(error){setUtmStatus('unavailable');setUtmMessage(error.message||'Falha ao guardar token.');showToast(error.message||'Falha ao guardar token UTMify.','error');return;}
+    if(data?.error){setUtmStatus('unavailable');setUtmMessage(data.error);showToast(data.error,'error');return;}
+    setUtmToken('');setUtmStatus('saved');setUtmMessage('Token guardado com segurança no servidor.');showToast('O token UTMify foi guardado de forma segura.','success','Integração actualizada');
   };
   return <div className="page-content"><PageHeading eyebrow="LIGAÇÕES EXTERNAS" title="Integrações" description="Configura as ferramentas que enviam dados para a GuanaBlack."/><div className="integration-grid">
     <div className="panel integration-card"><div className="integration-heading"><div className="integration-icon blue"><BarChart3/></div><div><h3>Meta Pixel</h3><small>TRACKING DE CONVERSÕES</small></div><span className="status-pill">CONFIGURÁVEL</span></div><label className="field-label">Pixel ID</label><input value={settings.fbPixel||''} onChange={e=>setSettings({...settings,fbPixel:e.target.value})} placeholder="Ex.: 123456789012345"/><p>O PageView é activado nas páginas da plataforma quando o Pixel ID está configurado.</p></div>
