@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { supabase } from './lib/supabase';
 import { 
   HashRouter as Router,
   Routes,
@@ -37,83 +38,49 @@ import {
 // --- UTILS & CONSTANTS ---
 const VMOS_BASE_URL = 'https://api.vmoscloud.com';
 
-const vmosApiCall = async (endpoint, method = 'POST', body = {}, credentials = {}) => {
-  if (!credentials.ak || !credentials.sk) {
-    throw new Error('API Credentials missing in Settings');
-  }
-  const timestamp = Date.now();
-  const payload = JSON.stringify(body);
-  const signString = `${credentials.sk}${timestamp}${endpoint}${payload}`;
-  const encoder = new TextEncoder();
-  const data = encoder.encode(signString);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const signature = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-
-  const response = await fetch(`${VMOS_BASE_URL}${endpoint}`, {
-    method: method,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-VMOS-AK': credentials.ak,
-      'X-VMOS-Sign': signature,
-      'X-VMOS-Timestamp': timestamp.toString()
-    },
-    body: payload
-  });
-
-  const result = await response.json();
-  if (result.code !== 200) {
-    throw new Error(result.msg || 'VMOS API Error');
-  }
-  return result;
-};
+// VMOS requests that require a secret key must be handled server-side.
 
 // --- COMPONENTS ---
 
 const LoginScreen = ({ onAuth }) => {
+  const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleLogin = () => {
-    if (pass === 'Louren123#') {
-      onAuth(true);
-      navigate('/dashboard');
-    } else {
-      setError(true);
+  const handleLogin = async () => {
+    setLoading(true);
+    setError('');
+    const { data, error: loginError } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password: pass
+    });
+    setLoading(false);
+    if (loginError) {
+      setError('Não foi possível entrar. Verifique o e-mail e a palavra-passe.');
+      return;
     }
+    onAuth(data.user);
+    navigate('/dashboard');
   };
 
   return (
     <div className="min-h-screen bg-black flex items-center justify-center p-4 font-sans relative overflow-hidden">
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-red-600/20 rounded-full blur-[120px] pointer-events-none"></div>
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-red-600/10 rounded-full blur-[120px] pointer-events-none"></div>
-      
       <div className="bg-zinc-900/50 backdrop-blur-xl p-10 rounded-[32px] border border-zinc-800 w-full max-w-md shadow-[0_20px_50px_rgba(0,0,0,0.5)] text-center z-10">
         <div className="w-24 h-24 bg-gradient-to-br from-red-500 to-red-700 rounded-3xl flex items-center justify-center mx-auto mb-8 rotate-3 shadow-lg shadow-red-600/30">
           <Lock className="text-white" size={48} />
         </div>
-        <h2 className="text-4xl font-black text-white mb-3 tracking-tight">
-          GUANA <span className="text-red-600">7</span>
-        </h2>
+        <h2 className="text-4xl font-black text-white mb-3 tracking-tight">GUANA <span className="text-red-600">7</span></h2>
         <p className="text-zinc-500 mb-10 font-medium">Acesso Restrito ao Administrador</p>
-        
         <div className="space-y-5">
-          <div className="relative group">
-            <input 
-              type="password" 
-              className="w-full bg-black/50 border border-zinc-700 p-4 rounded-2xl text-white outline-none focus:border-red-600 focus:ring-2 focus:ring-red-600/20 transition-all placeholder:text-zinc-600"
-              placeholder="Senha de Acesso"
-              value={pass}
-              onChange={e => setPass(e.target.value)}
-            />
-          </div>
-          {error && <p className="text-red-500 text-sm font-medium animate-bounce">Senha incorreta!</p>}
-          <button 
-            onClick={handleLogin}
-            className="w-full bg-red-600 text-white py-4 rounded-2xl font-bold hover:bg-red-700 transition-all shadow-xl shadow-red-900/40 active:scale-95"
-          >
-            Entrar no Painel
+          <input type="email" autoComplete="username" className="w-full bg-black/50 border border-zinc-700 p-4 rounded-2xl text-white outline-none focus:border-red-600 placeholder:text-zinc-600" placeholder="E-mail do administrador" value={email} onChange={e => setEmail(e.target.value)} />
+          <input type="password" autoComplete="current-password" className="w-full bg-black/50 border border-zinc-700 p-4 rounded-2xl text-white outline-none focus:border-red-600 placeholder:text-zinc-600" placeholder="Palavra-passe" value={pass} onChange={e => setPass(e.target.value)} />
+          {error && <p className="text-red-500 text-sm font-medium">{error}</p>}
+          <button disabled={loading || !email || !pass} onClick={handleLogin} className="w-full bg-red-600 text-white py-4 rounded-2xl font-bold hover:bg-red-700 disabled:opacity-50">
+            {loading ? 'A entrar...' : 'Entrar no Painel'}
           </button>
         </div>
       </div>
@@ -128,11 +95,23 @@ const AdminDashboard = ({ settings, setSettings, products, setProducts, sales, s
   const addProduct = () => {
     if (!newProduct.name || !newProduct.destination) return;
     const product = { ...newProduct, id: Date.now().toString(), status: 'active' };
-    setProducts([...products, product]);
+    const { data, error } = await supabase.from('products').insert([product]).select('id,name,price,destination,status').single();
+    if (error) {
+      alert('Não foi possível guardar o produto: ' + error.message);
+      return;
+    }
+    setProducts(current => [data, ...current]);
     setNewProduct({ name: '', price: '247', destination: '' });
   };
 
-  const deleteProduct = (id) => setProducts(products.filter(p => p.id !== id));
+  const deleteProduct = async (id) => {
+    const { error } = await supabase.from('products').delete().eq('id', id);
+    if (error) {
+      alert('Não foi possível remover o produto: ' + error.message);
+      return;
+    }
+    setProducts(current => current.filter(p => p.id !== id));
+  };
 
   return (
     <div className="flex h-screen bg-black text-white font-sans">
@@ -424,47 +403,72 @@ const AdminDashboard = ({ settings, setSettings, products, setProducts, sales, s
 };
 
 const App = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [session, setSession] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
   const [settings, setSettings] = useState(() => JSON.parse(localStorage.getItem('guana_settings')) || { vmosAk: '', vmosSk: '', fbPixel: '', utmifyToken: '' });
-  const [products, setProducts] = useState(() => JSON.parse(localStorage.getItem('guana_products')) || []);
+  const [products, setProducts] = useState([]);
   const [sales, setSales] = useState(() => JSON.parse(localStorage.getItem('guana_sales')) || []);
+
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (active) {
+        setSession(data.session);
+        setAuthReady(true);
+      }
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+    });
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('guana_settings', JSON.stringify(settings));
   }, [settings]);
 
   useEffect(() => {
-    localStorage.setItem('guana_products', JSON.stringify(products));
-  }, [products]);
-
-  useEffect(() => {
     localStorage.setItem('guana_sales', JSON.stringify(sales));
   }, [sales]);
 
   useEffect(() => {
-    // Implementação Real de Pixel e Utmify
-    if (settings.fbPixel) {
-      const script = document.createElement('script');
-      script.async = true;
-      script.innerHTML = `!function(f,b,e,v,n,d){if(f.fbq)return;n=f.fbq=function(){n.push(arguments)};n.push('init', '${settings.fbPixel}');n.push('track', 'PageView');(b=e.createElement(v)).className='fb-gfx-pixel';b.async=!0;b.src='https://connect.facebook.net/en_US/fbevents.js';e.insertBefore(b,e.getElementsByTagName('script')[0])}(window, document, 'script', 'facebook-jssdk');`;
-      document.head.appendChild(script);
-    }
+    let active = true;
+    const loadProducts = async () => {
+      const { data, error } = await supabase
+        .from('products')
+        .select('id,name,price,destination,status')
+        .eq('status', 'active')
+        .order('created_at', { ascending: false });
+      if (!active) return;
+      if (error) {
+        console.error('Erro ao carregar produtos:', error.message);
+        return;
+      }
+      setProducts(data || []);
+    };
+    loadProducts();
+    return () => { active = false; };
+  }, []);
 
-    if (settings.utmifyToken) {
-      const script = document.createElement('script');
-      script.src = `https://utmify.app/api/v1/track?token=${settings.utmifyToken}`;
-      script.async = true;
-      document.head.appendChild(script);
-    }
-  }, [settings.fbPixel, settings.utmifyToken]);
+  useEffect(() => {
+    if (!settings.fbPixel) return;
+    const script = document.createElement('script');
+    script.async = true;
+    script.innerHTML = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${settings.fbPixel}');fbq('track','PageView');`;
+    document.head.appendChild(script);
+    return () => script.remove();
+  }, [settings.fbPixel]);
+
+  if (!authReady) return <div className="min-h-screen bg-black text-white flex items-center justify-center">A carregar...</div>;
+
   return (
     <Router>
       <Routes>
-        <Route path="/login" element={<LoginScreen onAuth={setIsAuthenticated} />} />
-        <Route 
-          path="/dashboard" 
-          element={isAuthenticated ? <AdminDashboard settings={settings} setSettings={setSettings} products={products} setProducts={setProducts} sales={sales} setSales={setSales} /> : <Navigate to="/login" />} 
-        />
+        <Route path="/login" element={session ? <Navigate to="/dashboard" /> : <LoginScreen onAuth={setSession} />} />
+        <Route path="/dashboard" element={session ? <AdminDashboard settings={settings} setSettings={setSettings} products={products} setProducts={setProducts} sales={sales} setSales={setSales} /> : <Navigate to="/login" />} />
         <Route path="/checkout/:id" element={<CheckoutPage products={products} />} />
         <Route path="/" element={<Navigate to="/login" />} />
         <Route path="*" element={<Navigate to="/login" />} />
