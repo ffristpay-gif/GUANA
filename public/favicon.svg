@@ -1,5 +1,16 @@
-
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" rx="22" fill="#D71920"/>
-  <text x="50" y="70" font-size="65" font-weight="900" text-anchor="middle" fill="#FFFFFF" font-family="Arial">G7</text>
-</svg>
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="description" content="GuanaBlack — painel de controlo e gestão de vendas." />
+    <title>GuanaBlack — Painel</title>
+    <script type="module" crossorigin src="/assets/index-BpfhLL8x.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-D89_m23W.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
