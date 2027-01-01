@@ -11,12 +11,8 @@ import { supabase } from './lib/supabase';
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/produtos', label: 'Produtos', icon: Package },
-  { to: '/funil', label: 'Funil', icon: Activity },
   { to: '/vendas', label: 'Vendas', icon: CreditCard },
-  { to: '/financeiro', label: 'Financeiro', icon: Wallet },
-  { to: '/gateways', label: 'Meus Gateways', icon: CircleDollarSign },
   { to: '/integracoes', label: 'Integrações', icon: Link2 },
-  { to: '/remarketing', label: 'Remarketing', icon: Bell },
   { to: '/cloudphones', label: 'CloudPhones', icon: Smartphone },
   { to: '/definicoes', label: 'Definições', icon: Settings },
 ];
@@ -141,23 +137,36 @@ function SalesPage() {
   return <div className="page-content"><PageHeading eyebrow="OPERAÇÃO" title="Vendas" description="Acompanha o estado das transações e os dados dos clientes."/><div className="panel table-panel"><div className="table-toolbar"><div className="search-box"><Search size={16}/><input placeholder="Pesquisar por cliente, produto ou ID…" value={query} onChange={e=>setQuery(e.target.value)}/></div><span className="count-chip">{filtered.length} REGISTOS</span></div><div className="table-scroll"><table><thead><tr><th>ID</th><th>DATA</th><th>CLIENTE</th><th>PRODUTO</th><th>VALOR</th><th>ESTADO</th></tr></thead><tbody>{filtered.length===0?<tr><td colSpan="6" className="table-empty">Não existem transações registadas.</td></tr>:filtered.map(s=><tr key={s.id}><td className="mono">{s.id}</td><td>{s.date||'—'}</td><td>{s.phone||'—'}</td><td>{s.product||'—'}</td><td>{money(s.amount)} MZN</td><td><span className="status-pill">{s.status||'Por verificar'}</span></td></tr>)}</tbody></table></div></div></div>;
 }
 
-function SimplePage({kind}) {
-  const pages = {
-    funil:['Funil','VISÃO DE CONVERSÃO','Acompanha o percurso dos visitantes até à compra.','Os dados do funil serão apresentados quando as etapas e eventos estiverem ligados ao teu tracking.'],
-    financeiro:['Financeiro','GESTÃO FINANCEIRA','Consulta receitas, movimentos e saldos da operação.','Ainda não existem movimentos financeiros sincronizados. Liga um gateway e configura os eventos de pagamento para começar.'],
-    gateways:['Meus Gateways','PAGAMENTOS','Gere os métodos de pagamento ligados à plataforma.','Nenhum gateway está ligado. Configura as credenciais do teu fornecedor na área de integrações.'],
-    remarketing:['Remarketing','RECUPERAÇÃO DE VENDAS','Organiza o acompanhamento de leads e clientes.','Liga uma fonte de leads e configura os teus fluxos de comunicação para activar o remarketing.'],
-  };
-  const [title,eyebrow,desc,empty]=pages[kind];
-  return <div className="page-content"><PageHeading eyebrow={eyebrow} title={title} description={desc}/><div className="panel empty-panel large-empty"><div className="empty-icon"><Activity size={24}/></div><b>{empty}</b><span>Esta secção funciona de forma independente das restantes páginas.</span></div></div>;
-}
 
 function IntegrationsPage() {
   const { settings,setSettings }=useOutletContext();
+  const [utmToken,setUtmToken]=useState('');
+  const [utmStatus,setUtmStatus]=useState('loading');
+  const [utmMessage,setUtmMessage]=useState('');
+  const [utmBusy,setUtmBusy]=useState(false);
+  const checkUtmify=async()=>{
+    const {data,error}=await supabase.functions.invoke('integration-settings',{body:{action:'utmify-status'}});
+    if(error){setUtmStatus('unavailable');setUtmMessage(error.message||'Não foi possível consultar a configuração.');return;}
+    setUtmStatus(data?.configured?'saved':'empty');
+    setUtmMessage(data?.configured?'Token guardado com segurança no servidor.':'Ainda não existe um token UTMify configurado.');
+  };
+  useEffect(()=>{checkUtmify();},[]);
+  const saveUtmify=async e=>{
+    e.preventDefault();if(!utmToken.trim())return;
+    setUtmBusy(true);setUtmMessage('');
+    const {data,error}=await supabase.functions.invoke('integration-settings',{body:{action:'save-utmify',token:utmToken.trim()}});
+    setUtmBusy(false);
+    if(error){setUtmStatus('unavailable');setUtmMessage(error.message||'Falha ao guardar token.');return;}
+    if(data?.error){setUtmStatus('unavailable');setUtmMessage(data.error);return;}
+    setUtmToken('');setUtmStatus('saved');setUtmMessage('Token guardado com segurança no servidor.');
+  };
   return <div className="page-content"><PageHeading eyebrow="LIGAÇÕES EXTERNAS" title="Integrações" description="Configura as ferramentas que enviam dados para a GuanaBlack."/><div className="integration-grid">
     <div className="panel integration-card"><div className="integration-heading"><div className="integration-icon blue"><BarChart3/></div><div><h3>Meta Pixel</h3><small>TRACKING DE CONVERSÕES</small></div><span className="status-pill">CONFIGURÁVEL</span></div><label className="field-label">Pixel ID</label><input value={settings.fbPixel||''} onChange={e=>setSettings({...settings,fbPixel:e.target.value})} placeholder="Ex.: 123456789012345"/><p>O PageView é activado nas páginas da plataforma quando o Pixel ID está configurado.</p></div>
-    <div className="panel integration-card"><div className="integration-heading"><div className="integration-icon purple"><Link2/></div><div><h3>UTMify</h3><small>ATRIBUIÇÃO DE VENDAS</small></div><span className="status-pill">CONFIGURÁVEL</span></div><div className="provider-status"><span className="status-dot muted-dot"/> A ligação server-side ainda não está configurada</div><p>O token UTMify deverá ser guardado como segredo no backend. Não o introduzas nem o guardes no navegador.</p></div>
-  </div><p className="inline-note"><ShieldCheck size={15}/> As alterações aos campos são guardadas automaticamente neste navegador.</p></div>;
+    <div className="panel integration-card"><div className="integration-heading"><div className="integration-icon purple"><Link2/></div><div><h3>UTMify</h3><small>ATRIBUIÇÃO DE VENDAS</small></div><span className={'status-pill '+(utmStatus==='saved'?'':'status-off')}>{utmStatus==='saved'?'CONFIGURADO':utmStatus==='loading'?'A VERIFICAR':'PENDENTE'}</span></div>
+      <form onSubmit={saveUtmify}><label className="field-label">UTMify API Token</label><input type="password" autoComplete="new-password" value={utmToken} onChange={e=>setUtmToken(e.target.value)} placeholder={utmStatus==='saved'?'Token já guardado — introduz outro para substituir':'Cola aqui o teu API token'} /><div className="form-actions"><button className="primary-btn" disabled={utmBusy||!utmToken.trim()}>{utmBusy?'A guardar…':'Guardar token UTMify'}</button></div></form>
+      <div className={'provider-status '+(utmStatus==='saved'?'utm-saved':'')}><span className="status-dot"/>{utmMessage||'A verificar a configuração no servidor…'}</div><p>O token é enviado directamente para a Edge Function e guardado cifrado no servidor. Nunca fica no localStorage nem é devolvido ao navegador.</p>
+    </div>
+  </div><p className="inline-note"><ShieldCheck size={15}/> O Pixel ID é guardado neste navegador. O token UTMify fica cifrado no servidor.</p></div>;
 }
 
 function CloudPhonesPage() {
@@ -168,9 +177,20 @@ function CloudPhonesPage() {
   const [loaded,setLoaded]=useState(false);
   const loadDevices=async()=>{
     setLoading(true);setError('');
-    const {data,error:invokeError}=await supabase.functions.invoke('vmos-cloud',{body:{action:'list',page:1}});
+    let data=null;
+    try {
+      const response=await supabase.functions.invoke('vmos-cloud',{body:{action:'list',page:1}});
+      data=response.data;
+      if(response.error){
+        const detail=await response.error.context?.json?.().catch(()=>null);
+        throw new Error(detail?.error||response.error.message||'Falha ao contactar a função VMOS.');
+      }
+    } catch(err) {
+      setLoading(false);setLoaded(true);
+      setError((err?.message||'Falha de rede ao contactar a VMOS.')+' Confirma que a Edge Function vmos-cloud foi publicada no mesmo projecto Supabase configurado na aplicação e que as variáveis VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY estão correctas.');
+      return;
+    }
     setLoading(false);setLoaded(true);
-    if(invokeError){setError(invokeError.message||'Não foi possível contactar a função VMOS.');return;}
     if(data?.error){setConfigured(Boolean(data.configured));setError(data.error);return;}
     setConfigured(true);setDevices(Array.isArray(data?.data)?data.data:[]);
   };
@@ -195,7 +215,7 @@ function SettingsPage() {
   return <div className="page-content"><PageHeading eyebrow="CENTRO DE CONTROLO" title="Definições" description="Personaliza a tua conta e gere as preferências da plataforma." action={<span className="secure-label"><ShieldCheck size={14}/> CONTA PROTEGIDA</span>}/>
     <div className="settings-layout"><div className="settings-nav panel"><div className="settings-nav-title">PREFERÊNCIAS</div><a href="#profile" className="settings-nav-item current"><Settings size={16}/> Perfil e conta</a><a href="#tracking" className="settings-nav-item"><Activity size={16}/> Tracking</a><a href="#security" className="settings-nav-item"><LockKeyhole size={16}/> Segurança</a></div>
     <div className="settings-content"><section className="panel settings-card" id="profile"><div className="section-title"><div className="section-icon"><Settings size={17}/></div><div><h3>Perfil da plataforma</h3><small>Informações básicas da tua área de administração.</small></div></div><label className="field-label">Nome apresentado</label><input value={profile.name||''} onChange={e=>setProfile({...profile,name:e.target.value})} placeholder="Administrador"/><div className="settings-readonly"><span>Nome da plataforma</span><b>GuanaBlack</b></div><button className="primary-btn" onClick={save}>{saved?<CheckCircle2 size={16}/>:null}{saved?'Guardado':'Guardar alterações'}</button></section>
-    <section className="panel settings-card" id="tracking"><div className="section-title"><div className="section-icon"><Activity size={17}/></div><div><h3>Preferências de tracking</h3><small>Identificadores utilizados para medição de campanhas.</small></div></div><label className="field-label">Meta Pixel ID</label><input value={settings.fbPixel||''} onChange={e=>setSettings({...settings,fbPixel:e.target.value})} placeholder="Pixel ID"/><div className="settings-readonly"><span>UTMify</span><b>Configuração server-side necessária</b></div><p className="helper-text">O token deverá ser guardado como segredo no backend. Nunca o coloques no frontend ou em localStorage.</p></section>
+    <section className="panel settings-card" id="tracking"><div className="section-title"><div className="section-icon"><Activity size={17}/></div><div><h3>Preferências de tracking</h3><small>Identificadores utilizados para medição de campanhas.</small></div></div><label className="field-label">Meta Pixel ID</label><input value={settings.fbPixel||''} onChange={e=>setSettings({...settings,fbPixel:e.target.value})} placeholder="Pixel ID"/><p className="helper-text">O token UTMify é configurado e gerido exclusivamente na aba Integrações.</p></section>
     <section className="panel settings-card" id="security"><div className="section-title"><div className="section-icon"><ShieldCheck size={17}/></div><div><h3>Segurança e sessão</h3><small>Protecção da conta administrativa.</small></div></div><div className="security-row"><div><b>Autenticação Supabase</b><small>O acesso ao painel é controlado pela sessão autenticada.</small></div><span className="status-pill">ACTIVA</span></div><div className="security-row"><div><b>Credenciais VMOS</b><small>Não armazenadas neste navegador. Configuração deve ser server-side.</small></div><span className="status-pill status-off">NÃO CONFIGURADO</span></div></section></div></div>
   </div>;
 }
@@ -217,7 +237,7 @@ function App() {
   useEffect(()=>{if(!settings.fbPixel)return;const script=document.createElement('script');script.id='guana-meta-pixel';script.async=true;script.innerHTML=`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${settings.fbPixel}');fbq('track','PageView');`;document.head.appendChild(script);return()=>script.remove();},[settings.fbPixel]);
   if(!authReady)return <div className="loading-screen"><Brand/><span>A preparar o teu painel…</span></div>;
   const data={products,setProducts,sales,settings,setSettings};
-  return <HashRouter><Routes><Route path="/login" element={session?<Navigate to="/dashboard"/>:<LoginScreen onAuth={setSession}/>}/><Route path="/checkout/:id" element={<CheckoutPage products={products}/>}/><Route element={session?<AdminLayout session={session} onLogout={()=>setSession(null)} data={data}/>:<Navigate to="/login"/>}><Route path="/dashboard" element={<Dashboard/>}/><Route path="/produtos" element={<ProductsPage/>}/><Route path="/funil" element={<SimplePage kind="funil"/>}/><Route path="/vendas" element={<SalesPage/>}/><Route path="/financeiro" element={<SimplePage kind="financeiro"/>}/><Route path="/gateways" element={<SimplePage kind="gateways"/>}/><Route path="/integracoes" element={<IntegrationsPage/>}/><Route path="/remarketing" element={<SimplePage kind="remarketing"/>}/><Route path="/cloudphones" element={<CloudPhonesPage/>}/><Route path="/definicoes" element={<SettingsPage/>}/></Route><Route path="/" element={<Navigate to={session?'/dashboard':'/login'}/>}/><Route path="*" element={<Navigate to={session?'/dashboard':'/login'}/>}/></Routes></HashRouter>;
+  return <HashRouter><Routes><Route path="/login" element={session?<Navigate to="/dashboard"/>:<LoginScreen onAuth={setSession}/>}/><Route path="/checkout/:id" element={<CheckoutPage products={products}/>}/><Route element={session?<AdminLayout session={session} onLogout={()=>setSession(null)} data={data}/>:<Navigate to="/login"/>}><Route path="/dashboard" element={<Dashboard/>}/><Route path="/produtos" element={<ProductsPage/>}/><Route path="/vendas" element={<SalesPage/>}/><Route path="/integracoes" element={<IntegrationsPage/>}/><Route path="/cloudphones" element={<CloudPhonesPage/>}/><Route path="/definicoes" element={<SettingsPage/>}/></Route><Route path="/" element={<Navigate to={session?'/dashboard':'/login'}/>}/><Route path="*" element={<Navigate to={session?'/dashboard':'/login'}/>}/></Routes></HashRouter>;
 }
 
 export default App;
